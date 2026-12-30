@@ -73,22 +73,32 @@ open dist/Toki.app
 
 ## サポート・寄付
 
-`Toki` が日々の作業に役立ちましたら、ぜひ **Star** や Issue / PR、またはコーヒー一杯のサポートをお願いします：
+`Toki` が日々の作業に役立ちましたら、ぜひ **Star** や Issue / PR、または **GitHub Sponsors** でのサポートをお願いします：
 
-<div align="center">
- <table>
- <tr>
- <td align="center" width="240">
- <img src="../images/alipay.png" width="190" alt="Alipay QR Code" /><br />
- <sub><b>Alipay</b></sub>
- </td>
- <td align="center" width="240">
- <img src="../images/wechat.png" width="190" alt="WeChat Pay QR Code" /><br />
- <sub><b>WeChat Pay</b></sub>
- </td>
- </tr>
- </table>
-</div>
+<p align="center">
+  <a href="https://github.com/sponsors/i-bing" target="_blank">
+    <img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" />
+  </a>
+</p>
+
+<details>
+  <summary>Alipay / WeChat Pay QR コードを表示</summary>
+  <br />
+  <div align="center">
+    <table>
+      <tr>
+        <td align="center" width="220">
+          <img src="../images/alipay.png" width="180" alt="Alipay QR Code" /><br />
+          <sub><b>Alipay</b></sub>
+        </td>
+        <td align="center" width="220">
+          <img src="../images/wechat.png" width="180" alt="WeChat Pay QR Code" /><br />
+          <sub><b>WeChat Pay</b></sub>
+        </td>
+      </tr>
+    </table>
+  </div>
+</details>
 
 ## 謝辞
 

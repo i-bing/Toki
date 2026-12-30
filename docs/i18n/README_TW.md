@@ -73,21 +73,26 @@ open dist/Toki.app
 
 ## 支持與贊助
 
-如果 `Toki` 為你的日常工作帶來便利，歡迎點亮右上角 **Star**，也歡迎掃碼請作者喝杯咖啡：
+如果 `Toki` 為你的日常工作帶來便利，歡迎點亮右上角 **Star**，也歡迎透過支付寶、微信或 **GitHub Sponsors** 請作者喝杯咖啡：
 
 <div align="center">
   <table>
     <tr>
       <td align="center" width="240">
-        <img src="../images/alipay.png" width="190" alt="Alipay QR Code" /><br />
+        <img src="../images/alipay.png" width="190" alt="支付寶收款碼" /><br />
         <sub><b>支付寶 · Alipay</b></sub>
       </td>
       <td align="center" width="240">
-        <img src="../images/wechat.png" width="190" alt="WeChat Pay QR Code" /><br />
+        <img src="../images/wechat.png" width="190" alt="微信收款碼" /><br />
         <sub><b>微信讚賞 · WeChat Pay</b></sub>
       </td>
     </tr>
   </table>
+  <p>
+    <a href="https://github.com/sponsors/i-bing" target="_blank">
+      <img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" />
+    </a>
+  </p>
 </div>
 
 ## 致謝

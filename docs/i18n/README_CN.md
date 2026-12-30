@@ -73,7 +73,7 @@ open dist/Toki.app
 
 ## 支持与赞赏
 
-如果 `Toki` 对你的日常工作有帮助，欢迎点亮右上角 **Star**，也欢迎扫码请作者喝杯咖啡：
+如果 `Toki` 对你的日常工作有帮助，欢迎点亮右上角 **Star**，也欢迎通过微信、支付宝或 **GitHub Sponsors** 请作者喝杯咖啡：
 
 <div align="center">
   <table>
@@ -88,6 +88,11 @@ open dist/Toki.app
       </td>
     </tr>
   </table>
+  <p>
+    <a href="https://github.com/sponsors/i-bing" target="_blank">
+      <img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" />
+    </a>
+  </p>
 </div>
 
 ## 致谢
