@@ -92,12 +92,8 @@ Jeśli `Toki` ułatwia Ci codzienną pracę, zostaw **Star** w repozytorium, zg�
 
 ## Podziękowania
 
-Toki oddaje hołd znakomitym aplikacjom kalendarza na macOS oraz projektom open source:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — Inspiracja dla prezentacji kalendarza księżycowego i świąt w pasku menu
-- [Calendr](https://github.com/pakerwreah/Calendr) — Inspiracja dla obsługi z klawiatury i szybkiego wpisywania w języku naturalnym
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — Inspiracja dla kompaktowego zegara w pasku menu i półprzezroczystego interfejsu
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — Format danych o dniach ustawowo wolnych
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — Inspiracja dla prezentacji kalendarza księżycowego i świąt w pasku menu
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — Format danych o dniach ustawowo wolnych
 
 ## Licencja
 

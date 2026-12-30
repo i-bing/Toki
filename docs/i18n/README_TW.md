@@ -92,12 +92,8 @@ open dist/Toki.app
 
 ## 致謝
 
-Toki 在設計過程中致敬並汲取了以下優秀 macOS 行事曆產品與開源專案的靈感：
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — 極簡原生選單列農曆、節氣與假日展示體驗的啟發
-- [Calendr](https://github.com/pakerwreah/Calendr) — 鍵盤優先的行程流、多時區時鐘與自然語言速記互動的啟發
-- [Itsycal](https://github.com/sfsam/Itsycal) 與 **Top Calendar** — 緊湊狀態列時鐘格式、毛玻璃材質質感與彈出視窗佈局的參考
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — 法定假日與調休開源資料格式支援
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — 原生選單列農曆、節氣與假日展示體驗的啟發
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — 法定假日與調休開源資料格式支援
 
 ## 授權條款
 

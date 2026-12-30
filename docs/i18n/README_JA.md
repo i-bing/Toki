@@ -92,12 +92,8 @@ open dist/Toki.app
 
 ## 謝辞
 
-Toki は以下の素晴らしい macOS カレンダーアプリおよびオープンソースプロジェクトに敬意を表し、多くの着想を得ています：
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — メニューバーでの旧暦・節気・休日表示デザインの着想
-- [Calendr](https://github.com/pakerwreah/Calendr) — キーボード中心のアジェンダ操作と自然言語クイック入力の着想
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — コンパクトなメニューバー時計フォーマットとすりガラス UI の洗練
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — 祝日・振替休日データ形式の互換サポート
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — メニューバーでの旧暦・節気・休日表示デザインの着想
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — 祝日・振替休日データ形式の互換サポート
 
 ## ライセンス
 

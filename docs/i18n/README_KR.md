@@ -92,12 +92,8 @@ open dist/Toki.app
 
 ## 감사의 글
 
-Toki는 훌륭한 macOS 캘린더 앱과 오픈소스 프로젝트들에 경의를 표하며 많은 영감을 받았습니다:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — 메뉴 막대 음력·절기 및 휴일 표시 디자인 영감
-- [Calendr](https://github.com/pakerwreah/Calendr) — 키보드 중심 일정 워크플로 및 자연어 빠른 입력 영감
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — 간결한 메뉴 막대 시계 포맷과 반투명 팝오버 레이아웃 참고
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — 공휴일 및 대체 근무일 데이터 형식 호환
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — 메뉴 막대 음력·절기 및 휴일 표시 디자인 영감
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — 공휴일 및 대체 근무일 데이터 형식 호환
 
 ## 라이선스
 

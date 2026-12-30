@@ -543,7 +543,7 @@ public struct SettingsWindowView: View {
                 Label("内置农历、天干地支生肖、Meeus 天文二十四节气与国务院法定班休角标", systemImage: "sparkles")
                 Label("中英双语自然语言日程速记 + 腾讯会议 / 飞书 / 钉钉 / Zoom / Teams 一键入会", systemImage: "video")
                 Label("支持外部自动化跳转：open toki://date/2026-12-31 或 toki://today", systemImage: "link")
-                Label("致敬 MacCalendar (macCal)、Calendr、Itsycal 与 Top Calendar 的优秀交互设计", systemImage: "heart")
+                Label("致敬 MacCalendar 与 holiday-cn 开源项目", systemImage: "heart")
             }
             .font(.system(size: 12))
             .foregroundStyle(.secondary)

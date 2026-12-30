@@ -92,12 +92,8 @@ open dist/Toki.app
 
 ## Благодарности
 
-Toki отдаёт дань уважения прекрасным календарям для macOS и проектам с открытым исходным кодом:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — Вдохновение для отображения лунного календаря и праздников в строке меню
-- [Calendr](https://github.com/pakerwreah/Calendr) — Вдохновение для клавиатурной навигации и быстрого ввода на естественном языке
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — Вдохновение для компактных часов в строке меню и матового интерфейса
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — Формат данных праздничных дней
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — Вдохновение для отображения лунного календаря и праздников в строке меню
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — Формат данных праздничных дней
 
 ## Лицензия
 

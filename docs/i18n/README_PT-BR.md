@@ -92,12 +92,8 @@ Se o `Toki` economiza seu tempo todos os dias, deixe uma **Star** no repositóri
 
 ## Agradecimentos
 
-O Toki presta homenagem aos excelentes aplicativos de calendário para macOS e projetos de código aberto que o inspiraram:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — Inspiração para a exibição do calendário lunar e feriados na barra de menus
-- [Calendr](https://github.com/pakerwreah/Calendr) — Inspiração para o fluxo focado em teclado e entrada rápida em linguagem natural
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — Inspiração para o relógio compacto na barra de menus e estética translúcida
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — Formato de dados de feriados
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — Inspiração para a exibição do calendário lunar e feriados na barra de menus
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — Formato de dados de feriados
 
 ## Licença
 

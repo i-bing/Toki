@@ -92,12 +92,8 @@ If `Toki` saves you time every day, feel free to star the repository, open an is
 
 ## Acknowledgments
 
-Toki stands on the shoulders of thoughtful macOS calendar apps and open-source projects:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — Inspiration for native menu bar lunar calendar and statutory holiday presentation
-- [Calendr](https://github.com/pakerwreah/Calendr) — Inspiration for keyboard-centric agenda workflow and quick natural-language scheduling
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — Inspiration for compact menu bar clock tokens, vibrancy aesthetics, and popover geometry
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — Statutory holiday and make-up workday dataset format
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — Inspiration for native macOS menu bar lunar calendar and statutory holiday presentation
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — Statutory holiday and make-up workday dataset format
 
 ## License
 

@@ -92,12 +92,8 @@ Wenn dir `Toki` jeden Tag Zeit spart, freue ich mich über einen **Star**, Issue
 
 ## Danksagung
 
-Toki ist eine Hommage an großartige macOS-Kalender-Apps und Open-Source-Projekte:
-
-- [MacCalendar (`macCal`)](https://github.com/bylinxx/MacCalendar) — Inspiration für die Darstellung von Mondkalender und Feiertagen in der Menüleiste
-- [Calendr](https://github.com/pakerwreah/Calendr) — Inspiration für tastaturzentrierte Workflows und natürliche Spracheingabe
-- [Itsycal](https://github.com/sfsam/Itsycal) & **Top Calendar** — Inspiration für kompakte Menüleisten-Uhrenformate, Vibrancy-Ästhetik und Popover-Layout
-- [holiday-cn](https://github.com/NateScarlet/holiday-cn) — Datenformat für gesetzliche Feiertage
+- [bylinxx/MacCalendar](https://github.com/bylinxx/MacCalendar) — Inspiration für die Darstellung von Mondkalender und Feiertagen in der Menüleiste
+- [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn) — Datenformat für gesetzliche Feiertage
 
 ## Lizenz
 
