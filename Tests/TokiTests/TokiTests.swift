@@ -1,0 +1,240 @@
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+@testable import TokiKit
+
+@Suite("Toki Core Engines Verification")
+struct TokiCoreTests {
+    private let shanghaiTZ = TimeZone(identifier: "Asia/Shanghai")!
+
+    private func makeDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 9, _ minute: Int = 0) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = shanghaiTZ
+        return cal.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test("Almanac: GanZhi Zodiac, Lunar Leap Month, Dynamic ChuXi, and Statutory Badges")
+    func verifyChineseAlmanacAndHolidays() {
+        let engine = AlmanacEngine()
+
+        // 1. 2025-05-01 (Top Calendar s1.jpg benchmark: 劳动节 + 休 + 乙巳蛇年 四月初四)
+        let may1 = engine.dayInfo(for: makeDate(2025, 5, 1), timeZone: shanghaiTZ)
+        #expect(may1.ganZhiZodiacYear == "乙巳蛇年")
+        #expect(may1.lunarFullText == "四月初四")
+        #expect(may1.subtitle == "劳动节")
+        #expect(may1.statutoryBadge == .offDay)
+
+        // 2. 2025-05-02 (Holiday off-day badge 休, but subtitle remains 初五 rather than repeating 劳动节)
+        let may2 = engine.dayInfo(for: makeDate(2025, 5, 2), timeZone: shanghaiTZ)
+        #expect(may2.subtitle == "初五")
+        #expect(may2.statutoryBadge == .offDay)
+
+        // 3. 2025-04-04 (Qingming Solar Term + Statutory Off-Day)
+        let qingming = engine.dayInfo(for: makeDate(2025, 4, 4), timeZone: shanghaiTZ)
+        #expect(qingming.solarTerm == "清明")
+        #expect(qingming.subtitle == "清明节")
+        #expect(qingming.statutoryBadge == .offDay)
+
+        // 4. 2025-07-25 (1st day of Leap 6th Lunar Month: 闰六月)
+        let leapMonthStart = engine.dayInfo(for: makeDate(2025, 7, 25), timeZone: shanghaiTZ)
+        #expect(leapMonthStart.lunarMonthName == "闰六月")
+        #expect(leapMonthStart.subtitle == "闰六月")
+
+        // 5. 2026 Spring Festival Make-up Workday (2026-02-14 班), Dynamic ChuXi (2026-02-16 腊月廿九 除夕), and Spring Festival (2026-02-17 丙午马年 正月初一)
+        let makeUpDay = engine.dayInfo(for: makeDate(2026, 2, 14), timeZone: shanghaiTZ)
+        #expect(makeUpDay.statutoryBadge == .workDay)
+
+        let chuxi2026 = engine.dayInfo(for: makeDate(2026, 2, 16), timeZone: shanghaiTZ)
+        #expect(chuxi2026.festivalName == "除夕")
+        #expect(chuxi2026.subtitle == "除夕")
+        #expect(chuxi2026.statutoryBadge == .offDay)
+
+        let cny2026 = engine.dayInfo(for: makeDate(2026, 2, 17), timeZone: shanghaiTZ)
+        #expect(cny2026.ganZhiZodiacYear == "丙午马年")
+        #expect(cny2026.lunarFullText == "正月初一")
+        #expect(cny2026.subtitle == "春节")
+        #expect(cny2026.statutoryBadge == .offDay)
+
+        // 6. 2027 New Year's Day (verifies 2027 holiday-cn bundle)
+        let ny2027 = engine.dayInfo(for: makeDate(2027, 1, 1), timeZone: shanghaiTZ)
+        #expect(ny2027.subtitle == "元旦")
+        #expect(ny2027.statutoryBadge == .offDay)
+
+        // 7. 42-cell month grid invariant
+        let decGrid = engine.monthGrid(for: makeDate(2026, 12, 1), firstWeekday: 1, timeZone: shanghaiTZ)
+        #expect(decGrid.count == 42)
+    }
+
+    @Test("MeetingLinkDetector: Domestic and Global Video Conferencing Extraction")
+    func verifyMeetingDetection() {
+        let feishu = MeetingLinkDetector.detect(
+            url: nil,
+            location: nil,
+            notes: "请准时参会：https://vc.feishu.cn/j/482910384。"
+        )
+        #expect(feishu?.service == .feishu)
+        #expect(feishu?.url.absoluteString == "https://vc.feishu.cn/j/482910384")
+
+        let tencent = MeetingLinkDetector.detect(
+            url: nil,
+            location: "腾讯会议 https://meeting.tencent.com/dm/XyZ98765)",
+            notes: nil
+        )
+        #expect(tencent?.service == .tencentMeeting)
+        #expect(tencent?.url.absoluteString == "https://meeting.tencent.com/dm/XyZ98765")
+
+        let dingTalk = MeetingLinkDetector.detect(
+            url: URL(string: "https://meeting.dingtalk.com/j/abc123xyz"),
+            location: nil,
+            notes: nil
+        )
+        #expect(dingTalk?.service == .dingTalk)
+
+        let teams = MeetingLinkDetector.detect(
+            url: nil,
+            location: nil,
+            notes: "Join at https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc"
+        )
+        #expect(teams?.service == .teams)
+
+        let zoom = MeetingLinkDetector.detect(
+            url: nil,
+            location: "https://us06web.zoom.us/j/81234567890",
+            notes: nil
+        )
+        #expect(zoom?.service == .zoom)
+    }
+
+    @Test("QuickEntryParser: Bilingual Chinese and English Natural-Language Parsing")
+    func verifyBilingualQuickEntry() {
+        let ref = makeDate(2026, 12, 30, 10, 0) // Wednesday
+        let calendars = [
+            CalendarSourceInfo(id: "cal-work", title: "工作", accountName: "iCloud", color: .coralAccent, isReminderList: false, isEditable: true),
+            CalendarSourceInfo(id: "cal-sport", title: "Sport", accountName: "iCloud", color: .holidayGreen, isReminderList: false, isEditable: true),
+            CalendarSourceInfo(id: "rem-personal", title: "个人待办", accountName: "Reminders", color: .defaultBlue, isReminderList: true, isEditable: true)
+        ]
+
+        // 1. Chinese date + time range + /calendar fuzzy match
+        let cn = QuickEntryParser.parse(
+            input: "明天 15:00-16:30 产品架构评审 /工作",
+            referenceDate: ref,
+            availableCalendars: calendars,
+            timeZone: shanghaiTZ
+        )
+        #expect(cn.cleanTitle == "产品架构评审")
+        #expect(cn.matchedCalendar?.id == "cal-work")
+        #expect(cn.isReminder == false)
+        #expect(cn.startDate == makeDate(2026, 12, 31, 15, 0))
+        #expect(cn.endDate == makeDate(2026, 12, 31, 16, 30))
+
+        // 2. Chinese reminder flag + colloquial time + duration
+        let rem = QuickEntryParser.parse(
+            input: "!待办 后天 下午3点半 提交年度总结 45分钟 /个人",
+            referenceDate: ref,
+            availableCalendars: calendars,
+            timeZone: shanghaiTZ
+        )
+        #expect(rem.isReminder == true)
+        #expect(rem.cleanTitle == "提交年度总结")
+        #expect(rem.matchedCalendar?.id == "rem-personal")
+        #expect(rem.startDate == makeDate(2027, 1, 1, 15, 30))
+        #expect(rem.endDate == makeDate(2027, 1, 1, 16, 15))
+
+        // 3. English Calendr syntax
+        let en = QuickEntryParser.parse(
+            input: "Pickleball with Tom tomorrow from 10 to 12 /sport",
+            referenceDate: ref,
+            availableCalendars: calendars,
+            timeZone: shanghaiTZ
+        )
+        #expect(en.cleanTitle == "Pickleball with Tom")
+        #expect(en.matchedCalendar?.id == "cal-sport")
+        #expect(en.startDate == makeDate(2026, 12, 31, 10, 0))
+        #expect(en.endDate == makeDate(2026, 12, 31, 12, 0))
+    }
+
+    @Test("MenuBarFormatRenderer: Multi-Timezone Tokens and Next-Event Countdown")
+    func verifyMenuBarFormatting() {
+        let now = makeDate(2026, 12, 30, 14, 5) // 14:05 CST (UTC+8) -> 06:05 UTC -> 15:05 GMT+9
+        let config = MenuBarClockConfig(
+            useCustomFormat: true,
+            customFormat: "HH:mm | HH:mm@UTC 'UTC' | HH:mm@GMT+9 'TYO'"
+        )
+        let rendered = MenuBarFormatRenderer.renderClock(
+            now: now,
+            config: config,
+            defaultTimeZone: shanghaiTZ
+        )
+        #expect(rendered == "14:05 | 06:05 UTC | 15:05 TYO")
+        #expect(config.requiresPerSecondTick == false)
+
+        let secConfig = MenuBarClockConfig(useCustomFormat: true, customFormat: "HH:mm:ss 'sec'")
+        #expect(secConfig.requiresPerSecondTick == true)
+
+        let upcomingEvent = AgendaItem(
+            id: "ev-1",
+            entityIdentifier: "ev-1",
+            kind: .event,
+            title: "季度技术复盘会",
+            calendarID: "c1",
+            calendarTitle: "工作",
+            color: .coralAccent,
+            startDate: now.addingTimeInterval(15 * 60),
+            endDate: now.addingTimeInterval(75 * 60),
+            isAllDay: false,
+            isRecurring: false,
+            location: nil,
+            notes: nil,
+            url: nil,
+            meeting: nil,
+            alertMinutesBefore: 15
+        )
+        let suffix = MenuBarFormatRenderer.renderNextEventSuffix(items: [upcomingEvent], now: now)
+        #expect(suffix == "季度技术复盘会 · 15分钟后")
+    }
+
+    @Test("PopoverRootView: Intrinsic Width and Bounded Height Regression Guard")
+    @MainActor
+    func verifyPopoverBoundedIntrinsicGeometry() {
+        let suiteName = "com.yun.toki.test.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(defaults: defaults)
+        let store = AppStore(settings: settings)
+        store.calendarAccess = .authorized
+
+        // Populate 18 multi-day events (which previously caused ViewThatFits to blow NSPopover out to Height = 1050 and Width = 207)
+        let base = Calendar.current.startOfDay(for: Date())
+        store.windowItems = (0..<18).map { idx in
+            let start = base.addingTimeInterval(Double((idx / 3) * 86_400 + (9 + (idx % 3) * 2) * 3600))
+            return AgendaItem(
+                id: "reg-\(idx)",
+                entityIdentifier: "reg-\(idx)",
+                kind: .event,
+                title: "高密度回归测试会议 #\(idx)",
+                calendarID: "c1",
+                calendarTitle: "工作",
+                color: .coralAccent,
+                startDate: start,
+                endDate: start.addingTimeInterval(3600),
+                isAllDay: false,
+                isRecurring: false,
+                location: "会议室 A",
+                notes: nil,
+                url: nil,
+                meeting: nil,
+                alertMinutesBefore: 15
+            )
+        }
+
+        let hosting = NSHostingView(rootView: PopoverRootView(store: store))
+        hosting.layoutSubtreeIfNeeded()
+        let size = hosting.fittingSize
+
+        // Must never collapse to 207px wide nor overflow to 1050px tall!
+        #expect(size.width >= 340 && size.width <= 380)
+        #expect(size.height >= 380 && size.height <= 740)
+    }
+}

@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Ensure Swift 6 toolchain
+        run: |
+          if ! swift --version | grep -q "Swift version 6"; then
+            LATEST_XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)
+            if [[ -n "$LATEST_XCODE" ]]; then
+              sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+            fi
+          fi
+          swift --version
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Verify app bundle build and ad-hoc signing
+        run: ./scripts/build_app.sh

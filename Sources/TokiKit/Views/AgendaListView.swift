@@ -1,0 +1,495 @@
+import AppKit
+import SwiftUI
+
+public struct AgendaListView: View {
+    @Bindable var store: AppStore
+    @LocalState private var measuredContentHeight: CGFloat = 140
+    @LocalState private var hoveredItemID: String? = nil
+
+    private static let maxScrollHeight: CGFloat = 272
+
+    public init(store: AppStore) {
+        self.store = store
+    }
+
+    public var body: some View {
+        let sections = store.agendaSections
+
+        if sections.isEmpty {
+            emptyStateView
+        } else {
+            ScrollView(.vertical, showsIndicators: measuredContentHeight > Self.maxScrollHeight) {
+                sectionsStack(sections)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { newHeight in
+                        if newHeight > 10 && abs(newHeight - measuredContentHeight) >= 0.5 {
+                            measuredContentHeight = newHeight
+                        }
+                    }
+            }
+            .frame(height: min(max(measuredContentHeight, 68), Self.maxScrollHeight))
+        }
+    }
+
+    private func sectionsStack(_ sections: [AgendaDaySection]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(sections) { section in
+                VStack(alignment: .leading, spacing: 6) {
+                    daySectionHeader(section.dayInfo)
+                    ForEach(section.items) { item in
+                        AgendaRowCard(
+                            item: item,
+                            isOngoing: item.isOngoing(at: store.now),
+                            isSelectedForDetail: store.activeDetailItem?.id == item.id,
+                            isHovered: hoveredItemID == item.id,
+                            onHoverChanged: { hovering in
+                                if hovering {
+                                    hoveredItemID = item.id
+                                } else if hoveredItemID == item.id {
+                                    hoveredItemID = nil
+                                }
+                            },
+                            onTapCard: {
+                                store.activeDetailItem = item
+                                store.onShowItemDetailPopover?(item)
+                            },
+                            onToggleReminder: {
+                                Task { await store.toggleReminder(item) }
+                            },
+                            onJoinMeeting: { meeting in
+                                store.joinMeeting(meeting)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func daySectionHeader(_ info: DayAlmanacInfo) -> some View {
+        HStack {
+            Text(formattedGregorianSectionTitle(info))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+            Spacer()
+            if store.settings.showLunar {
+                Text("\(info.ganZhiZodiacYear) \(info.lunarFullText)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private var emptyStateView: some View {
+        let info = store.selectedDayAlmanac
+        return VStack(spacing: 6) {
+            daySectionHeader(info)
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.tertiary)
+                Text("未来 \(store.settings.agendaDaysCount) 天暂无日程安排")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    store.isQuickEntryVisible = true
+                } label: {
+                    Text("新建")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.vertical, 6)
+            .padding(.horizontal, 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private func formattedGregorianSectionTitle(_ info: DayAlmanacInfo) -> String {
+        let cal = Calendar.current
+        let comps = cal.dateComponents([.year, .month, .day], from: info.date)
+        let base = "\(comps.year ?? 2026)年\(comps.month ?? 1)月\(comps.day ?? 1)日"
+        if store.settings.showAgendaWeekNumber {
+            return "\(base), 第\(info.isoWeekNumber)周"
+        }
+        return base
+    }
+}
+
+@MainActor
+private enum SharedTimeFormatters {
+    static let hourMinute: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+
+    static let yearMonthDay: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy/M/d"
+        return f
+    }()
+}
+
+private struct AgendaRowCard: View {
+    let item: AgendaItem
+    let isOngoing: Bool
+    let isSelectedForDetail: Bool
+    let isHovered: Bool
+    let onHoverChanged: (Bool) -> Void
+    let onTapCard: () -> Void
+    let onToggleReminder: () -> Void
+    let onJoinMeeting: (DetectedMeeting) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(timeHeaderText)
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(item.isCompletedReminder ? .tertiary : .primary)
+
+                if !item.durationText.isEmpty {
+                    Text(item.durationText)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 46, alignment: .leading)
+
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(item.color.swiftUIColor)
+                    .frame(width: 3.5)
+                    .padding(.vertical, 5)
+
+                if item.isReminder {
+                    Button(action: onToggleReminder) {
+                        Image(systemName: item.isCompletedReminder ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(item.color.swiftUIColor)
+                            .frame(width: 20, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(item.title)
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .strikethrough(item.isCompletedReminder)
+                            .foregroundStyle(item.isCompletedReminder ? .secondary : .primary)
+                            .lineLimit(1)
+
+                        if isOngoing {
+                            Text("进行中")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(RGBColor.coralAccent.swiftUIColor, in: Capsule())
+                        }
+                    }
+
+                    Text(subtitleLine)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                if let meeting = item.meeting {
+                    Button {
+                        onJoinMeeting(meeting)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: meeting.service.symbolName)
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text("加入")
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3.5)
+                        .background(RGBColor.coralAccent.swiftUIColor, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("一键加入 \(meeting.service.displayName)")
+                }
+            }
+            .padding(.trailing, 9)
+            .padding(.leading, 6)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        item.color.swiftUIColor.opacity(
+                            colorScheme == .dark
+                                ? (isHovered || isSelectedForDetail ? 0.30 : 0.21)
+                                : (isHovered || isSelectedForDetail ? 0.22 : 0.14)
+                        )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(
+                        isSelectedForDetail ? item.color.swiftUIColor.opacity(0.65) : Color.clear,
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onTapCard()
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover(perform: onHoverChanged)
+    }
+
+    private var timeHeaderText: String {
+        if item.isAllDay { return "全天" }
+        return SharedTimeFormatters.hourMinute.string(from: item.startDate)
+    }
+
+    private var subtitleLine: String {
+        if let meeting = item.meeting {
+            return meeting.service.displayName
+        }
+        if let loc = item.location, !loc.isEmpty {
+            return loc
+        }
+        return item.calendarTitle
+    }
+}
+
+// MARK: - Secondary Side Floating Card for Event Details
+
+public struct EventDetailPopoverView: View {
+    @Bindable var store: AppStore
+    let item: AgendaItem
+    let onDismiss: () -> Void
+
+    @LocalState private var isConfirmingDelete: Bool = false
+
+    public init(store: AppStore, item: AgendaItem, onDismiss: @escaping () -> Void) {
+        self.store = store
+        self.item = item
+        self.onDismiss = onDismiss
+    }
+
+    public var body: some View {
+        FloatingCardSurface(settings: store.settings) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
+                    Text(item.title)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Spacer(minLength: 4)
+
+                    Menu {
+                        Button("编辑…") {
+                            onDismiss()
+                            store.openEditWindow(for: item)
+                        }
+
+                        Menu("快捷提醒") {
+                            Button("无提醒") { Task { await store.setQuickAlert(for: item, minutesBefore: nil) } }
+                            Button("事件发生时") { Task { await store.setQuickAlert(for: item, minutesBefore: 0) } }
+                            Button("5 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 5) } }
+                            Button("15 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 15) } }
+                            Button("30 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 30) } }
+                            Button("1 小时前") { Task { await store.setQuickAlert(for: item, minutesBefore: 60) } }
+                        }
+
+                        Button("复制日程摘要") {
+                            let summary = "\(item.title)\n\(formattedDateTimeInterval)"
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(summary, forType: .string)
+                        }
+
+                        Divider()
+
+                        Button("删除…", role: .destructive) {
+                            if item.isRecurring && !item.isReminder {
+                                isConfirmingDelete = true
+                            } else {
+                                Task {
+                                    await store.deleteAgendaItem(item, scope: .singleOccurrence)
+                                    onDismiss()
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+
+                    Button {
+                        onDismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                        Text(formattedDateTimeInterval)
+                            .font(.system(size: 12))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if item.meeting != nil || (item.location?.isEmpty == false) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "location")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                            Text(item.meeting?.service.displayName ?? item.location ?? "")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+
+                            Spacer()
+
+                            if let meeting = item.meeting {
+                                Button {
+                                    store.joinMeeting(meeting)
+                                } label: {
+                                    Text("加入")
+                                        .font(.system(size: 11.5, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 3.5)
+                                        .background(
+                                            RGBColor.coralAccent.swiftUIColor,
+                                            in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(item.color.swiftUIColor)
+                            .frame(width: 8, height: 8)
+                        Text(item.calendarTitle)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+
+                        if let alertMins = item.alertMinutesBefore {
+                            Text("· 提前 \(alertMins == 0 ? "准时" : "\(alertMins) 分钟")提醒")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+
+                if isConfirmingDelete {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("此日程为重复日程，请选择删除范围：")
+                            .font(.system(size: 11.5, weight: .medium))
+                        HStack(spacing: 8) {
+                            Button("仅此日程") {
+                                Task {
+                                    await store.deleteAgendaItem(item, scope: .singleOccurrence)
+                                    onDismiss()
+                                }
+                            }
+                            .controlSize(.small)
+
+                            Button("将来所有日程", role: .destructive) {
+                                Task {
+                                    await store.deleteAgendaItem(item, scope: .futureOccurrences)
+                                    onDismiss()
+                                }
+                            }
+                            .controlSize(.small)
+
+                            Spacer()
+                            Button("取消") { isConfirmingDelete = false }
+                                .controlSize(.small)
+                        }
+                    }
+                    .padding(8)
+                    .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                }
+
+                if (item.notes?.isEmpty == false) || item.url != nil {
+                    Divider().opacity(0.5)
+                    ScrollView(.vertical, showsIndicators: true) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let url = item.url {
+                                Link(destination: url) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "link")
+                                        Text(url.absoluteString)
+                                            .lineLimit(1)
+                                    }
+                                    .font(.system(size: 11.5))
+                                }
+                            }
+
+                            if let notes = item.notes, !notes.isEmpty {
+                                Text(notes)
+                                    .font(.system(size: 12.5))
+                                    .foregroundStyle(.primary.opacity(0.9))
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 200)
+                }
+            }
+            .padding(16)
+            .frame(width: 300)
+            .fixedSize(horizontal: true, vertical: true)
+        }
+    }
+
+    private var formattedDateTimeInterval: String {
+        let dayPart = SharedTimeFormatters.yearMonthDay.string(from: item.startDate)
+        if item.isAllDay {
+            return "\(dayPart) · 全天"
+        }
+        let s = SharedTimeFormatters.hourMinute.string(from: item.startDate)
+        let e = SharedTimeFormatters.hourMinute.string(from: item.endDate)
+        return "\(dayPart) \(s)-\(e)"
+    }
+}

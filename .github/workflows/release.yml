@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v0.0.1)'
+        required: true
+        default: 'v0.0.1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure Swift 6 toolchain
+        run: |
+          if ! swift --version | grep -q "Swift version 6"; then
+            LATEST_XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)
+            if [[ -n "$LATEST_XCODE" ]]; then
+              sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+            fi
+          fi
+          swift --version
+
+      - name: Resolve version metadata
+        id: meta
+        run: |
+          RAW_TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${RAW_TAG#v}"
+          VERSION="${VERSION#V}"
+          TAG="v${VERSION}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building Toki ${TAG} (version ${VERSION})"
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build Toki.app, DMG installer, and ZIP archive
+        env:
+          APP_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          chmod +x scripts/build_app.sh scripts/package_dmg.sh
+          ./scripts/build_app.sh
+          ./scripts/package_dmg.sh
+          cd dist
+          DMG_NAME="Toki-v${APP_VERSION}-macos-arm64.dmg"
+          ZIP_NAME="Toki-v${APP_VERSION}-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent Toki.app "${ZIP_NAME}"
+          shasum -a 256 "${DMG_NAME}" "${ZIP_NAME}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh "${DMG_NAME}" "${ZIP_NAME}" SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: V${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ### Installation
+            1. Download `Toki-v${{ steps.meta.outputs.version }}-macos-arm64.dmg` below, open it, and drag `Toki.app` into `Applications`.
+            2. Because the open-source build uses ad-hoc signing, run `xattr -cr /Applications/Toki.app` once in Terminal if macOS Gatekeeper prompts on first launch.
+          files: |
+            dist/Toki-v${{ steps.meta.outputs.version }}-macos-arm64.dmg
+            dist/Toki-v${{ steps.meta.outputs.version }}-macos-arm64.zip
+            dist/SHA256SUMS.txt
