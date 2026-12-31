@@ -68,31 +68,8 @@ jobs:
 
       - name: Extract Release Notes from CHANGELOG.md
         run: |
-          python3 - "${{ steps.meta.outputs.version }}" << 'PY' > dist/RELEASE_NOTES.md
-          import os, re, sys
-
-          ver = sys.argv[1]
-          if os.path.exists("CHANGELOG.md"):
-              text = open("CHANGELOG.md", "r", encoding="utf-8").read()
-              pattern = rf"^## \[v?{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|\Z)"
-              m = re.search(pattern, text, flags=re.M | re.S)
-              if m and m.group(1).strip():
-                  print(m.group(1).strip().rstrip("-").strip())
-                  print()
-
-          print(f"""### Installation / 安装方式
-
-          #### Homebrew (Recommended / 推荐)
-          ```bash
-          brew install --cask i-bing/tap/toki
-          # Upgrade existing installation / 升级已有版本:
-          brew upgrade --cask toki
-          ```
-
-          #### Direct Download / 手动安装包
-          1. Download `Toki-v{ver}-macos-arm64.dmg` below, open it, and drag `Toki.app` into `Applications`.
-          2. Because the open-source build uses ad-hoc signing, run `xattr -cr /Applications/Toki.app` once in Terminal if macOS Gatekeeper prompts on first launch.""")
-          PY
+          PREV_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]+' | grep -Fxv "${{ steps.meta.outputs.tag }}" | head -n 1 || true)
+          python3 scripts/extract_release_notes.py "${{ steps.meta.outputs.version }}" "${PREV_TAG}" > dist/RELEASE_NOTES.md
           cat dist/RELEASE_NOTES.md
 
       - name: Publish GitHub Release
@@ -100,7 +77,7 @@ jobs:
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: V${{ steps.meta.outputs.version }}
-          generate_release_notes: true
+          generate_release_notes: false
           body_path: dist/RELEASE_NOTES.md
           files: |
             dist/Toki-v${{ steps.meta.outputs.version }}-macos-arm64.dmg

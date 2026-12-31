@@ -1,0 +1,36 @@
+name: Sync Release Notes
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'CHANGELOG.md'
+      - 'scripts/extract_release_notes.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update latest published GitHub Release notes from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LATEST_TAG=$(gh release view --json tagName --jq '.tagName' || true)
+          if [[ -z "$LATEST_TAG" ]]; then
+            echo "No published GitHub Release found; skipping."
+            exit 0
+          fi
+          PREV_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]+' | grep -Fxv "$LATEST_TAG" | head -n 1 || true)
+          python3 scripts/extract_release_notes.py "${LATEST_TAG#v}" "$PREV_TAG" > /tmp/RELEASE_NOTES.md
+          cat /tmp/RELEASE_NOTES.md
+          gh release edit "$LATEST_TAG" --notes-file /tmp/RELEASE_NOTES.md
