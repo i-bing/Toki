@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 APP_NAME="Toki"
-APP_VERSION="${APP_VERSION:-0.0.1}"
+APP_VERSION="${APP_VERSION:-0.0.2}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 DMG_NAME="${APP_NAME}-v${APP_VERSION}-macos-arm64.dmg"

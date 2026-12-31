@@ -5,8 +5,8 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 APP_NAME="Toki"
-APP_VERSION="${APP_VERSION:-0.0.1}"
-APP_BUILD="${APP_BUILD:-1}"
+APP_VERSION="${APP_VERSION:-0.0.2}"
+APP_BUILD="${APP_BUILD:-2}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
@@ -183,7 +183,22 @@ cat > "$CONTENTS_DIR/Info.plist" << PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh_CN</string>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>zh-Hans</string>
+        <string>zh-Hant</string>
+        <string>ja</string>
+        <string>ko</string>
+        <string>de</string>
+        <string>fr</string>
+        <string>es</string>
+        <string>pl</string>
+        <string>pt-BR</string>
+        <string>uk</string>
+        <string>ru</string>
+    </array>
     <key>CFBundleDisplayName</key>
     <string>Toki</string>
     <key>CFBundleExecutable</key>
