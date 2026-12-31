@@ -203,7 +203,9 @@ public final class AlmanacEngine: @unchecked Sendable {
         let dateKey = String(format: "%04d-%02d-%02d", gYear, gMonth, gDay)
         let monthDayKey = String(format: "%02d-%02d", gMonth, gDay)
 
-        let statutoryEntry = showHolidaysAndTerms ? holidayEntry(forYear: gYear, dateKey: dateKey) : nil
+        let statutoryEntry = showHolidaysAndTerms
+            ? holidayEntry(forYear: gYear, month: gMonth, dateKey: dateKey)
+            : nil
         let statutoryBadge: StatutoryBadge? = {
             guard let entry = statutoryEntry else { return nil }
             return entry.isOffDay ? .offDay : .workDay
@@ -314,7 +316,21 @@ public final class AlmanacEngine: @unchecked Sendable {
         return updatedYears
     }
 
-    private func holidayEntry(forYear year: Int, dateKey: String) -> HolidayCNFile.DayEntry? {
+    private func holidayEntry(forYear year: Int, month: Int, dateKey: String) -> HolidayCNFile.DayEntry? {
+        if let direct = singleYearHolidayEntry(forYear: year, dateKey: dateKey) {
+            return direct
+        }
+        // Handle cross-year New Year holidays placed in adjacent year's JSON (e.g. "2022-12-31" inside 2023.json)
+        if month == 12, let nextYearMatch = singleYearHolidayEntry(forYear: year + 1, dateKey: dateKey) {
+            return nextYearMatch
+        }
+        if month == 1, let prevYearMatch = singleYearHolidayEntry(forYear: year - 1, dateKey: dateKey) {
+            return prevYearMatch
+        }
+        return nil
+    }
+
+    private func singleYearHolidayEntry(forYear year: Int, dateKey: String) -> HolidayCNFile.DayEntry? {
         lock.lock()
         if let cached = holidayEntriesByYear[year] {
             lock.unlock()
