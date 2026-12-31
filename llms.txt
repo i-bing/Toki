@@ -1,0 +1,21 @@
+# Toki
+
+> A fast, native macOS menu bar calendar with lunar almanac, 24 solar terms, 2020–2027 statutory holidays, bilingual natural-language entry, 12 built-in UI languages, and one-click video meeting join. Built with Swift 6, AppKit, SwiftUI (@Observable), and EventKit (~18 MB idle RAM, 0% idle CPU, zero telemetry).
+
+## Documentation & Entry Points
+
+- [README.md](README.md): Product overview, features, installation, keyboard shortcuts, natural-language syntax, and URL scheme (`toki://`).
+- [ROADMAP.md](ROADMAP.md): Prioritized upcoming milestones (global holidays, recurring event authoring, attendee RSVP & maps, update checker, and desktop widgets).
+- [AGENTS.md](AGENTS.md): Authoritative AI Agent engineering guide (architecture map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` performance red lines, `--export-snapshots` visual verification, and release rules).
+- [CONTRIBUTING.md](CONTRIBUTING.md): Contributor setup, Conventional Commits standard, localization guide, and GitHub Actions CI/Release workflow.
+
+## Core Source Modules
+
+- [Package.swift](Package.swift): Swift 6.0 package manifest (`macOS 15+`, zero third-party dependencies).
+- [Sources/TokiKit/App/StatusBarController.swift](Sources/TokiKit/App/StatusBarController.swift): AppKit `NSStatusItem`, multi-monitor floating `NSPanel`, lazy `NSHostingView` teardown, and keyboard navigation.
+- [Sources/TokiKit/Services/AlmanacEngine.swift](Sources/TokiKit/Services/AlmanacEngine.swift): Chinese lunar calendar, Sexagenary cycle & zodiac, Jean Meeus Ch.25 astronomical 24 solar terms, and `holiday-cn` (`2020–2027`) statutory badges.
+- [Sources/TokiKit/Services/EventKitService.swift](Sources/TokiKit/Services/EventKitService.swift): Async `EKEvent` & `EKReminder` two-way sync and CRUD.
+- [Sources/TokiKit/Services/QuickEntryParser.swift](Sources/TokiKit/Services/QuickEntryParser.swift): Bilingual (English & Chinese) natural-language event/reminder parser.
+- [Sources/TokiKit/Services/MeetingLinkDetector.swift](Sources/TokiKit/Services/MeetingLinkDetector.swift): One-click meeting link extractor (Zoom, Teams, Google Meet, Webex, Lark/Feishu, Tencent Meeting, DingTalk).
+- [Sources/TokiKit/Services/L10n.swift](Sources/TokiKit/Services/L10n.swift): Compile-time type-safe localization across 12 languages (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`, `pl`, `pt-BR`, `uk`, `ru`).
+- [Tests/TokiTests/TokiTests.swift](Tests/TokiTests/TokiTests.swift): Swift Testing unit and UI geometry regression suite.

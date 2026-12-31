@@ -20,20 +20,21 @@
 ## Features
 
 - **100% Local Two-Way Sync**: Connects directly to macOS `EventKit` to display, create, edit, and toggle events (`EKEvent`) and Apple Reminders (`EKReminder`) across iCloud, Google, Outlook/Exchange, Lark/Feishu, and CalDAV — no account sign-in and zero telemetry.
-- **Lunar Almanac, Solar Terms & Statutory Holidays**: Optional lunar calendar overlay, Sexagenary cycle & zodiac year, 24 solar terms calculated via Jean Meeus astronomical formulas, and statutory off-day / make-up workday badges (`2024–2027` bundled offline, plus one-click `holiday-cn` online sync in Settings).
+- **Lunar Almanac, Solar Terms & Statutory Holidays**: Optional lunar calendar overlay, Sexagenary cycle & zodiac year, 24 solar terms calculated via Jean Meeus astronomical formulas, and statutory off-day / make-up workday badges (`2020–2027` bundled offline, plus one-click `holiday-cn` online sync in Settings).
 - **One-Click Video Meeting Join**: Automatically extracts **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu, and DingTalk** links from event locations or notes and surfaces an instant `[Join]` button (`J` shortcut joins your next upcoming meeting).
 - **Natural-Language Quick Entry**: Press `N` to schedule events or reminders in natural language (English and Chinese supported) with live token highlighting:
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
   - `Architecture review Friday 15:00-16:00 /work`
   - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Multi-Timezone Menu Bar Clock & Vibrancy UI**: Supports multi-timezone clock tokens (`HH:mm | HH:mm@UTC 'UTC'`), next-meeting countdown in the status bar, 5 translucent vibrancy materials (`Ultra Thin` to `Opaque`), adaptive Light/Dark mode, two-finger horizontal trackpad swipe to switch months, pinning to desktop, and `toki://` URL automation (`open toki://today` or `open toki://date/2026-12-31`).
-- **Lightweight Pure Swift 6 Architecture**: Built with `AppKit` (`NSStatusItem` / `NSPopover`) + `SwiftUI` (`@Observable`), ~30 MB resident memory footprint and ~0.0% idle CPU. Compiles cleanly via Swift Package Manager with ad-hoc signing — no `.xcodeproj` bloat or paid Apple Developer certificate required.
+- **12 Built-in UI Languages**: Instant zero-restart language switching in `Settings → General → Language` across **English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Polish, Portuguese (Brazil), Ukrainian, and Russian** (with automatic `System Default` detection).
+- **Lightweight Pure Swift 6 Architecture**: Built with `AppKit` (`NSStatusItem` + borderless `NSPanel`) + `SwiftUI` (`@Observable`), ~18 MB idle resident memory footprint, 0 idle wakeups/sec, and ~0.0% idle CPU. Compiles cleanly via Swift Package Manager with ad-hoc signing — no `.xcodeproj` bloat or paid Apple Developer certificate required.
 
 ## Installation
 
 ### Download Prebuilt App
 
-Download `Toki-v0.0.1-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
+Download `Toki-v0.0.2-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
 
 > Because `Toki.app` uses ad-hoc code signing without a paid Apple Developer ID, run `xattr -cr /Applications/Toki.app` once if macOS Gatekeeper prompts on first launch.
 
@@ -70,6 +71,25 @@ open dist/Toki.app
 | `P` | Pin / unpin calendar popover on desktop |
 | `J` | One-click join the next upcoming online meeting |
 | `⌘,` | Open 5-tab Preferences window |
+
+## Roadmap
+
+Planned next steps (tracked in **[`ROADMAP.md`](ROADMAP.md)**):
+
+- **Global & Historical Holidays**: Map subscribed macOS regional holiday calendars directly into month-grid subtitles for international locales, add regional holiday presets, and extend historical `holiday-cn` data back to `2015`.
+- **Recurring Event Authoring**: Native `EKRecurrenceRule` picker (`Daily` / `Weekly` / `Monthly` / `Yearly`) in the editor and natural-language quick entry.
+- **Attendees & Location Maps**: Meeting participant RSVP status badges (`EKParticipant`) and one-click Apple Maps launch in event details.
+- **Updates & Homebrew**: On-demand GitHub Releases update check in `Settings → About` and Homebrew Cask distribution.
+- **Desktop Widgets**: Optional `WidgetKit` companion extension for macOS desktop & Notification Center widgets.
+
+## AI-Assisted Development & Contributing
+
+Toki is structured for seamless human and AI-agent collaboration (Claude Code, Codex, Antigravity, Cursor):
+
+- **[`AGENTS.md`](AGENTS.md)** — Authoritative engineering contract: module map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` resource red lines, `--export-snapshots` visual verification, and Conventional Commits / tag-based GitHub Actions release rules.
+- **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — Local setup, adding translations or `holiday-cn` datasets, and pull request checklist.
+- **[`ROADMAP.md`](ROADMAP.md)** — Prioritized feature roadmap and upcoming milestones.
+- **[`llms.txt`](llms.txt)** — Compact LLM index of documentation and core Swift modules.
 
 ## Support
 

@@ -20,7 +20,7 @@
 ## Funktionen
 
 - **100 % lokale Zwei-Wege-Synchronisierung**: Verbindet sich direkt mit macOS `EventKit`, um Termine (`EKEvent`) und Apple Erinnerungen (`EKReminder`) über iCloud, Google, Outlook/Exchange, Feishu/Lark und CalDAV anzuzeigen und zu bearbeiten — ohne Cloud-Login und komplett ohne Telemetrie.
-- **Mondkalender, 24 Sonnenbegriffe & Feiertage**: Integrierter chinesischer Mondkalender, Tierkreiszeichen, astronomische Berechnung der 24 Sonnenbegriffe nach Jean Meeus sowie offizielle Feiertags- und Ausgleichsarbeitstags-Badges für `2024–2027` (inkl. Ein-Klick-Online-Sync über `holiday-cn`).
+- **Mondkalender, 24 Sonnenbegriffe & Feiertage**: Integrierter chinesischer Mondkalender, Tierkreiszeichen, astronomische Berechnung der 24 Sonnenbegriffe nach Jean Meeus sowie offizielle Feiertags- und Ausgleichsarbeitstags-Badges für `2020–2027` (inkl. Ein-Klick-Online-Sync über `holiday-cn`).
 - **Meeting-Beitritt mit einem Klick**: Erkennt automatisch Konferenzlinks von **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark und DingTalk** in Ort oder Notizen und blendet direkt eine `[Beitreten]`-Schaltfläche ein (`J` tritt dem nächsten Meeting sofort bei).
 - **Schnelleingabe in natürlicher Sprache**: Drücke `N`, um Termine oder Erinnerungen auf Englisch oder Chinesisch mit Live-Token-Vorschau anzulegen:
  - `Pickleball with Tom tomorrow from 10 to 12 /sport`
@@ -33,7 +33,7 @@
 
 ### Vorkompilierte App herunterladen
 
-Lade `Toki-v0.0.1-macos-arm64.dmg` unter [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) herunter, entpacke das Archiv und verschiebe `Toki.app` nach `/Applications`.
+Lade `Toki-v0.0.2-macos-arm64.dmg` unter [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) herunter, entpacke das Archiv und verschiebe `Toki.app` nach `/Applications`.
 
 > Da `Toki.app` Ad-hoc-signiert ist, führe beim ersten Start ggf. einmalig `xattr -cr /Applications/Toki.app` im Terminal aus, falls macOS Gatekeeper nachfragt.
 
