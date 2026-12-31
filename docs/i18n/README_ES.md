@@ -20,7 +20,7 @@
 ## Características
 
 - **Sincronización bidireccional 100 % local**: Se conecta directamente con `EventKit` de macOS para mostrar, crear, editar y completar eventos (`EKEvent`) y Recordatorios de Apple (`EKReminder`) en iCloud, Google, Outlook/Exchange, Lark/Feishu y CalDAV, sin inicio de sesión externo y con cero telemetría.
-- **Almanaque lunar, términos solares y días festivos**: Superposición opcional del calendario lunar, ciclo sexagesimal y signo zodiacal, 24 términos solares calculados mediante las fórmulas astronómicas de Jean Meeus e insignias oficiales de días libres y laborables para `2020–2027` integradas sin conexión (con sincronización en línea de `holiday-cn` en un clic).
+- **Almanaque lunar, términos solares y días festivos**: Superposición opcional del calendario lunar, ciclo sexagesimal y signo zodiacal, 24 términos solares calculados mediante las fórmulas astronómicas de Jean Meeus e insignias oficiales de días libres y laborables para `2015–2027` integradas sin conexión (con sincronización en línea de `holiday-cn` en un clic).
 - **Acceso a videollamadas en un clic**: Detecta automáticamente enlaces de **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu y DingTalk** en la ubicación o en las notas y muestra un botón inmediato `[Unirse]` (pulsa `J` para entrar a la próxima reunión).
 - **Entrada rápida en lenguaje natural**: Pulsa `N` para crear eventos o recordatorios en lenguaje natural (compatible con inglés y chino) con resaltado de etiquetas en vivo:
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`

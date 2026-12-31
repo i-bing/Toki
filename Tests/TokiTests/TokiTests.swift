@@ -1,4 +1,5 @@
 import AppKit
+import EventKit
 import Foundation
 import SwiftUI
 import Testing
@@ -56,7 +57,17 @@ struct TokiCoreTests {
         #expect(cny2026.subtitle == "春节")
         #expect(cny2026.statutoryBadge == .offDay)
 
-        // 6. 2020–2024 historical statutory holiday & make-up workday coverage (including cross-year 2022-12-31 in 2023.json)
+        // 6. 2015–2024 historical statutory holiday & make-up workday coverage (including cross-year 2022-12-31 in 2023.json)
+        let victory2015 = engine.dayInfo(for: makeDate(2015, 9, 3), timeZone: shanghaiTZ)
+        #expect(victory2015.statutoryBadge == .offDay)
+        let makeUp2016 = engine.dayInfo(for: makeDate(2016, 2, 6), timeZone: shanghaiTZ)
+        #expect(makeUp2016.statutoryBadge == .workDay)
+        let oct2017 = engine.dayInfo(for: makeDate(2017, 10, 1), timeZone: shanghaiTZ)
+        #expect(oct2017.statutoryBadge == .offDay)
+        let cny2018 = engine.dayInfo(for: makeDate(2018, 2, 16), timeZone: shanghaiTZ)
+        #expect(cny2018.statutoryBadge == .offDay)
+        let labor2019 = engine.dayInfo(for: makeDate(2019, 5, 1), timeZone: shanghaiTZ)
+        #expect(labor2019.statutoryBadge == .offDay)
         let oct2020 = engine.dayInfo(for: makeDate(2020, 10, 1), timeZone: shanghaiTZ)
         #expect(oct2020.statutoryBadge == .offDay)
         let makeUp2021 = engine.dayInfo(for: makeDate(2021, 2, 7), timeZone: shanghaiTZ)
@@ -189,6 +200,47 @@ struct TokiCoreTests {
         )
         #expect(enAllDay.isAllDay == true)
         #expect(enAllDay.tokens.map(\.displayValue).contains("All-day"))
+
+        // 5. Bilingual recurring event parsing (`每周三` & `every Monday` & `每个工作日`)
+        let cnWeekly = QuickEntryParser.parse(
+            input: "每周五 16:00 团队周会 /工作",
+            referenceDate: ref, // 2026-12-30 Wednesday -> Friday is 2027-01-01
+            availableCalendars: calendars,
+            timeZone: shanghaiTZ,
+            language: .zhHans
+        )
+        #expect(cnWeekly.recurrenceOption == .weekly)
+        #expect(cnWeekly.cleanTitle == "团队周会")
+        #expect(cnWeekly.startDate == makeDate(2027, 1, 1, 16, 0))
+
+        let enWeekdays = QuickEntryParser.parse(
+            input: "Standup every weekday at 9:30am",
+            referenceDate: ref,
+            timeZone: shanghaiTZ,
+            language: .en
+        )
+        #expect(enWeekdays.recurrenceOption == .weekdays)
+        #expect(enWeekdays.cleanTitle == "Standup")
+
+        // 6. Regression: "每周天" / "每星期天" must resolve to Sunday .weekly (not .daily), and multi-space "every  day" -> .daily
+        let cnSunday = QuickEntryParser.parse(
+            input: "每周天 10:00 家庭聚餐",
+            referenceDate: ref, // 2026-12-30 Wednesday -> Sunday is 2027-01-03
+            timeZone: shanghaiTZ,
+            language: .zhHans
+        )
+        #expect(cnSunday.recurrenceOption == .weekly)
+        #expect(cnSunday.cleanTitle == "家庭聚餐")
+        #expect(cnSunday.startDate == makeDate(2027, 1, 3, 10, 0))
+
+        let multiSpaceDaily = QuickEntryParser.parse(
+            input: "Standup every  day at 10am",
+            referenceDate: ref,
+            timeZone: shanghaiTZ,
+            language: .en
+        )
+        #expect(multiSpaceDaily.recurrenceOption == .daily)
+        #expect(multiSpaceDaily.cleanTitle == "Standup")
     }
 
     @Test("MenuBarFormatRenderer: Multi-Timezone Tokens and Next-Event Countdown")
@@ -346,6 +398,270 @@ struct TokiCoreTests {
             #expect(!s.checkForUpdatesButton.isEmpty)
             #expect(!s.upToDateStatus.isEmpty)
             #expect(L10n.formatUpdateAvailable(version: "0.0.3", language: lang).contains("0.0.3"))
+        }
+    }
+
+    @Test("Recurrence, Global Holiday Subtitles, Maps Deep-Links, and Desktop Widget Geometry")
+    @MainActor
+    func verifyRecurrenceGlobalHolidaysMapsAndWidgets() {
+        // 1. EKRecurrenceRule round-trip for all selectable presets
+        let end = makeDate(2027, 6, 30)
+        for option in EventRecurrenceRuleOption.selectableCases where option != .none {
+            let rule = EventKitService.makeEKRecurrenceRule(option: option, endDate: end)
+            #expect(rule != nil)
+            let (parsedOption, parsedEnd) = EventKitService.parseRecurrenceOption(from: rule.map { [$0] })
+            #expect(parsedOption == option)
+            #expect(parsedEnd != nil)
+        }
+        #expect(EventKitService.parseRecurrenceOption(from: nil).0 == .none)
+
+        // Custom EKRecurrenceRules (BYDAY=3TU, multi-day BYDAY, COUNT=N, multi-rule) must preserve as .customPreserved
+        let thirdTuesdayMonthly = EKRecurrenceRule(
+            recurrenceWith: .monthly,
+            interval: 1,
+            daysOfTheWeek: [EKRecurrenceDayOfWeek(.tuesday, weekNumber: 3)],
+            daysOfTheMonth: nil,
+            monthsOfTheYear: nil,
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: nil,
+            end: nil
+        )
+        #expect(EventKitService.parseRecurrenceOption(from: [thirdTuesdayMonthly]).0 == .customPreserved)
+
+        let countBasedWeekly = EKRecurrenceRule(
+            recurrenceWith: .weekly,
+            interval: 1,
+            end: EKRecurrenceEnd(occurrenceCount: 8)
+        )
+        #expect(EventKitService.parseRecurrenceOption(from: [countBasedWeekly]).0 == .customPreserved)
+
+        let pinnedTuesdayWeekly = EKRecurrenceRule(
+            recurrenceWith: .weekly,
+            interval: 1,
+            daysOfTheWeek: [EKRecurrenceDayOfWeek(.tuesday)],
+            daysOfTheMonth: nil,
+            monthsOfTheYear: nil,
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: nil,
+            end: nil
+        )
+        #expect(EventKitService.parseRecurrenceOption(from: [pinnedTuesdayWeekly]).0 == .customPreserved)
+
+        if let dailyRule = EventKitService.makeEKRecurrenceRule(option: .daily) {
+            #expect(EventKitService.parseRecurrenceOption(from: [dailyRule, dailyRule]).0 == .customPreserved)
+        }
+        #expect(EventKitService.isSameRecurrenceEnd(nil, nil) == true)
+        #expect(EventKitService.isSameRecurrenceEnd(makeDate(2027, 6, 30, 9, 0), makeDate(2027, 6, 30, 23, 59)) == true)
+        #expect(EventKitService.isSameRecurrenceEnd(makeDate(2027, 6, 30), nil) == false)
+
+        // 2. Physical location cleaning & Apple Maps URL generation (ignoring virtual meeting platforms)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "Zoom") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "Microsoft Teams Meeting") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "Teams Meeting") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "Webex Meeting") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "腾讯会议") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "https://vc.feishu.cn/j/123456") == nil)
+        #expect(MeetingLinkDetector.cleanPhysicalLocation(from: "Room 4B https://zoom.us/j/987654") == "Room 4B")
+        let mapsURL = MeetingLinkDetector.appleMapsURL(for: "上海外滩 18 号")
+        #expect(mapsURL?.host == "maps.apple.com")
+        #expect(mapsURL?.query?.contains("q=") == true)
+
+        // 3. Subscribed global holiday calendar detection & month-grid cell subtitle mapping
+        #expect(EventKitService.isHolidayCalendarTitle("US Holidays", isEditable: false, isSubscription: true) == true)
+        #expect(EventKitService.isHolidayCalendarTitle("日本の祝日", isEditable: false, isSubscription: true) == true)
+        #expect(EventKitService.isHolidayCalendarTitle("Feiertage in Deutschland", isEditable: false, isSubscription: true) == true)
+        #expect(EventKitService.isHolidayCalendarTitle("香港公眾假期", isEditable: false, isSubscription: true) == true)
+        #expect(EventKitService.isHolidayCalendarTitle("Work", isEditable: true, isSubscription: false) == false)
+
+        // Localized fixed international holidays across zh-Hant, zh-Hans, and non-Chinese UI
+        let engine = AlmanacEngine()
+        let xmasHant = engine.dayInfo(for: makeDate(2026, 12, 25), showLunar: true, language: .zhHant, timeZone: shanghaiTZ)
+        #expect(xmasHant.subtitle == "聖誕節")
+        let laborHant = engine.dayInfo(for: makeDate(2025, 5, 1), showLunar: true, language: .zhHant, timeZone: shanghaiTZ)
+        #expect(laborHant.subtitle == "勞動節")
+        let oct1EN = engine.dayInfo(for: makeDate(2026, 10, 1), showLunar: false, language: .en, timeZone: shanghaiTZ)
+        #expect(oct1EN.festivalName == nil)
+        let xmasDE = engine.dayInfo(for: makeDate(2026, 12, 25), showLunar: false, language: .de, timeZone: shanghaiTZ)
+        #expect(xmasDE.subtitle == "Weihnachten")
+        #expect(xmasDE.subtitleKind == .festival)
+
+        let suiteName = "com.yun.toki.v3.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(defaults: defaults)
+        settings.appLanguage = .en
+        settings.showLunar = false
+        let store = AppStore(settings: settings)
+        let jan2027 = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1))!
+        let mlkDay = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 18))!
+        store.displayedMonth = jan2027
+        store.calendarSources = [
+            CalendarSourceInfo(
+                id: "us-hol",
+                title: "US Holidays",
+                accountName: "Subscribed",
+                color: .holidayGreen,
+                isReminderList: false,
+                isEditable: false,
+                isHolidayCalendar: true
+            )
+        ]
+        store.windowItems = [
+            AgendaItem(
+                id: "mlk",
+                entityIdentifier: "mlk",
+                kind: .event,
+                title: "Martin Luther King Jr. Day",
+                calendarID: "us-hol",
+                calendarTitle: "US Holidays",
+                color: .holidayGreen,
+                startDate: mlkDay,
+                endDate: mlkDay.addingTimeInterval(86_400),
+                isAllDay: true,
+                isRecurring: false,
+                location: nil,
+                notes: nil,
+                url: nil,
+                meeting: nil,
+                alertMinutesBefore: nil,
+                isHolidayEvent: true
+            )
+        ]
+
+        let mlkCell = store.monthCells.first { Calendar.current.isDate($0.date, inSameDayAs: mlkDay) }
+        #expect(mlkCell?.subtitle == "Martin Luther King Jr. Day")
+        #expect(mlkCell?.subtitleKind == .festival)
+
+        // 4. Desktop Widget Small / Medium / Large exact intrinsic geometry + negative multi-monitor coordinates + minute bucketing
+        #expect(settings.desktopWidgetOriginX == nil)
+        #expect(settings.desktopWidgetOriginY == nil)
+        settings.desktopWidgetOriginX = -840.0
+        settings.desktopWidgetOriginY = -120.0
+        let reloadedSettings = AppSettings(defaults: defaults)
+        #expect(reloadedSettings.desktopWidgetOriginX == -840.0)
+        #expect(reloadedSettings.desktopWidgetOriginY == -120.0)
+
+        // Multi-monitor negative coordinate retention & Small -> Large screen-edge clamping
+        let leftScreen = NSRect(x: -1920, y: 0, width: 1920, height: 1055)
+        let mainScreen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let preservedLeft = DesktopWidgetController.resolveClampedOrigin(
+            savedX: -840,
+            savedY: 200,
+            size: TokiWidgetSize.medium.pointSize,
+            screenVisibleFrames: [leftScreen, mainScreen],
+            fallbackVisibleFrame: mainScreen
+        )
+        #expect(preservedLeft == NSPoint(x: -840, y: 200))
+
+        let clampedLarge = DesktopWidgetController.resolveClampedOrigin(
+            savedX: 1246,
+            savedY: 706,
+            size: TokiWidgetSize.large.pointSize,
+            screenVisibleFrames: [leftScreen, mainScreen],
+            fallbackVisibleFrame: mainScreen
+        )
+        #expect(clampedLarge.x == mainScreen.maxX - TokiWidgetSize.large.pointSize.width)
+        #expect(clampedLarge.y == mainScreen.maxY - TokiWidgetSize.large.pointSize.height)
+
+        // Cross-process WidgetPreferencesSnapshot loading & day-first widget upcoming ordering
+        settings.appLanguage = .ja
+        settings.firstWeekday = 2
+        settings.showEventDots = false
+        settings.hiddenCalendarIDs = ["hidden-cal-1"]
+        let sharedPrefs = WidgetPreferencesSnapshot.load(from: defaults, fallback: defaults)
+        #expect(sharedPrefs.language == .ja)
+        #expect(sharedPrefs.firstWeekday == 2)
+        #expect(sharedPrefs.showEventDots == false)
+        #expect(sharedPrefs.hiddenCalendarIDs.contains("hidden-cal-1"))
+        settings.appLanguage = .en
+        settings.showEventDots = true
+        settings.hiddenCalendarIDs = []
+
+        let refNow = makeDate(2026, 12, 31, 10, 0)
+        let todayAllDay = AgendaItem(
+            id: "today-allday",
+            entityIdentifier: "today-allday",
+            kind: .event,
+            title: "Today Offsite",
+            calendarID: "c1",
+            calendarTitle: "Work",
+            color: .coralAccent,
+            startDate: Calendar.current.startOfDay(for: refNow),
+            endDate: Calendar.current.startOfDay(for: refNow).addingTimeInterval(86_399),
+            isAllDay: true,
+            isRecurring: false,
+            location: nil,
+            notes: nil,
+            url: nil,
+            meeting: nil,
+            alertMinutesBefore: nil
+        )
+        let tomorrowTimed = AgendaItem(
+            id: "tmr-timed",
+            entityIdentifier: "tmr-timed",
+            kind: .event,
+            title: "Tomorrow Sync",
+            calendarID: "c1",
+            calendarTitle: "Work",
+            color: .defaultBlue,
+            startDate: refNow.addingTimeInterval(24 * 3600),
+            endDate: refNow.addingTimeInterval(25 * 3600),
+            isAllDay: false,
+            isRecurring: false,
+            location: nil,
+            notes: nil,
+            url: nil,
+            meeting: nil,
+            alertMinutesBefore: nil
+        )
+        let orderedUpcoming = AgendaItem.upcomingWidgetItems(from: [tomorrowTimed, todayAllDay], referenceNow: refNow)
+        #expect(orderedUpcoming.map(\.id) == ["today-allday", "tmr-timed"])
+
+        // Detail card bounded intrinsic height with both many attendees and long notes
+        let denseDetailItem = AgendaItem(
+            id: "dense-detail",
+            entityIdentifier: "dense-detail",
+            kind: .event,
+            title: "Global Architecture & Security Review",
+            calendarID: "c1",
+            calendarTitle: "Work",
+            color: .coralAccent,
+            startDate: refNow,
+            endDate: refNow.addingTimeInterval(3600),
+            isAllDay: false,
+            isRecurring: true,
+            recurrenceOption: .weekly,
+            location: "1 Infinite Loop, Cupertino https://zoom.us/j/123456789",
+            notes: Array(repeating: "Detailed agenda bullet line for engineering review.", count: 16).joined(separator: "\n"),
+            url: URL(string: "https://zoom.us/j/123456789"),
+            meeting: DetectedMeeting(service: .zoom, url: URL(string: "https://zoom.us/j/123456789")!),
+            alertMinutesBefore: 15,
+            attendees: (1...8).map { idx in
+                EventAttendeeInfo(id: "att-\(idx)", name: "Engineer \(idx)", email: "e\(idx)@example.com", status: .accepted, isOrganizer: idx == 1)
+            }
+        )
+        let detailHost = NSHostingView(rootView: EventDetailPopoverView(store: store, item: denseDetailItem, onDismiss: {}))
+        detailHost.layoutSubtreeIfNeeded()
+        #expect(detailHost.fittingSize.height <= 520)
+
+        store.now = makeDate(2026, 12, 31, 14, 20)
+        let firstBucket = store.currentMinute
+        store.now = store.now.addingTimeInterval(35)
+        #expect(store.currentMinute == firstBucket)
+        store.now = store.now.addingTimeInterval(30)
+        #expect(store.currentMinute > firstBucket)
+
+        let snapshotData = TokiWidgetSnapshotData.from(store: store)
+        for widgetSize in TokiWidgetSize.allCases {
+            let host = NSHostingView(
+                rootView: TokiDesktopWidgetView(data: snapshotData, size: widgetSize, includeCardChrome: true, settings: settings)
+            )
+            host.layoutSubtreeIfNeeded()
+            #expect(abs(host.fittingSize.width - widgetSize.pointSize.width) <= 2.0)
+            #expect(abs(host.fittingSize.height - widgetSize.pointSize.height) <= 2.0)
         }
     }
 }

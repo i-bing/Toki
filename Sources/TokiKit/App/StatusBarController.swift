@@ -51,12 +51,14 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     private var mainPanel: TokiFloatingPanel?
     private var detailPanel: TokiFloatingPanel?
     private var mainHostingView: IntrinsicSizingHostingView<PopoverRootView>?
+    private var detailHostingView: IntrinsicSizingHostingView<EventDetailPopoverView>?
 
     private var lastAnchorScreenRect: NSRect?
     private var lastAnchorScreen: NSScreen?
 
     private var editorWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var desktopWidgetController: DesktopWidgetController!
 
     // Event monitors registered ONLY when panels/windows are visible (0 global hooks when idle)
     private var localKeyMonitor: Any?
@@ -77,10 +79,18 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         self.lastObservedLanguage = store.settings.appLanguage
         super.init()
 
+        self.desktopWidgetController = DesktopWidgetController(
+            store: store,
+            onOpenMainPanel: { [weak self] in
+                self?.showMainPanel(viaHotKey: true)
+            }
+        )
+
         setupStatusItem()
         setupHotKeyAndObservation()
         wireStoreCallbacks()
         refreshStatusItemAppearance()
+        desktopWidgetController.syncWithSettings()
     }
 
     private func setupStatusItem() {
@@ -108,6 +118,8 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             _ = store.settings.appearanceMode
             _ = store.settings.windowTranslucent
             _ = store.settings.popoverMaterial
+            _ = store.settings.showDesktopWidget
+            _ = store.settings.desktopWidgetSize
             _ = store.settings.menuBarDisplayMode
             _ = store.settings.menuBarIconStyle
             _ = store.settings.showAgendaList
@@ -129,6 +141,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
                 self.syncHotKeyRegistration()
                 self.store.rebuildAllDerivedCaches()
                 self.applyAppearance()
+                self.desktopWidgetController.syncWithSettings()
                 self.refreshLocalizedWindowTitles()
                 self.refreshStatusItemAppearance()
                 if self.mainPanel?.isVisible == true {
@@ -308,6 +321,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             detail.orderOut(nil)
             detail.contentView = nil
         }
+        detailHostingView = nil
         detailPanel = nil
         store.activeDetailItem = nil
     }
@@ -408,12 +422,18 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
                 self?.closeDetailSidePanel()
             }
         )
-        let hc = NSHostingView(rootView: detailView)
+        let hc = IntrinsicSizingHostingView(rootView: detailView)
+        hc.onIntrinsicSizeChange = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.repositionDetailPanelBesideMain()
+            }
+        }
         hc.layoutSubtreeIfNeeded()
 
         let panel = detailPanel ?? TokiFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 240))
         panel.contentView = hc
         panel.appearance = store.settings.appearanceMode.nsAppearance
+        self.detailHostingView = hc
         self.detailPanel = panel
 
         repositionDetailPanelBesideMain()
@@ -427,12 +447,13 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
               let main = mainPanel else { return }
         contentView.layoutSubtreeIfNeeded()
         let fitting = contentView.fittingSize
-        let width = max(min(ceil(fitting.width > 50 ? fitting.width : 300), 340), 280)
-        let height = max(min(ceil(fitting.height > 50 ? fitting.height : 220), 480), 140)
-
         let mainFrame = main.frame
         let screen = main.screen ?? NSScreen.main ?? NSScreen.screens.first!
         let visible = screen.visibleFrame
+
+        let width = max(min(ceil(fitting.width > 50 ? fitting.width : 300), 340), 280)
+        let maxAllowedHeight = min(max(visible.height - 24, 520), 680)
+        let height = max(min(ceil(fitting.height > 50 ? fitting.height : 220), maxAllowedHeight), 140)
 
         var x = mainFrame.minX - width - 8
         if x < visible.minX + 8 {
@@ -479,6 +500,15 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         todayItem.target = self
         menu.addItem(todayItem)
 
+        let widgetItem = NSMenuItem(
+            title: s.showDesktopWidgetToggle,
+            action: #selector(contextToggleDesktopWidget),
+            keyEquivalent: ""
+        )
+        widgetItem.state = store.settings.showDesktopWidget ? .on : .off
+        widgetItem.target = self
+        menu.addItem(widgetItem)
+
         if let meetingItem = store.nextJoinableMeetingItem {
             let joinItem = NSMenuItem(
                 title: "\(s.join): \(meetingItem.title)",
@@ -519,6 +549,10 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         if mainPanel?.isVisible != true { showMainPanel(viaHotKey: false) }
     }
     @objc private func contextJoinMeeting() { store.joinNextUpcomingMeeting() }
+    @objc private func contextToggleDesktopWidget() {
+        store.settings.showDesktopWidget.toggle()
+        desktopWidgetController.syncWithSettings()
+    }
     @objc private func contextOpenSettings() { presentSettingsWindow() }
     @objc private func contextQuitApp() { NSApplication.shared.terminate(nil) }
 
@@ -652,7 +686,8 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     private func relieveMemoryIfAllWindowsClosed() {
         guard mainPanel?.isVisible != true,
               editorWindow?.isVisible != true,
-              settingsWindow?.isVisible != true else { return }
+              settingsWindow?.isVisible != true,
+              desktopWidgetController?.isVisible != true else { return }
         store.trimTransientCachesOnIdle()
         malloc_zone_pressure_relief(nil, 0)
     }

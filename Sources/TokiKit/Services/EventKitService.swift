@@ -60,6 +60,12 @@ public final class EventKitService: @unchecked Sendable {
 
     public init() {}
 
+    private func withStoreLock<T>(_ body: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
+    }
+
     public var calendarAccessState: EventAccessState {
         EventAccessState.from(EKEventStore.authorizationStatus(for: .event))
     }
@@ -87,38 +93,44 @@ public final class EventKitService: @unchecked Sendable {
     public func availableCalendars(includeReminders: Bool, language: ResolvedLanguage = .zhHans) -> [CalendarSourceInfo] {
         let s = L10n.strings(for: language)
         let localLabel = L10n.localAccountName(in: language)
-        var results: [CalendarSourceInfo] = []
+        let calAuth = calendarAccessState == .authorized
+        let remAuth = includeReminders && (reminderAccessState == .authorized)
 
-        if calendarAccessState == .authorized {
-            let cals = store.calendars(for: .event)
-            for cal in cals {
-                results.append(
-                    CalendarSourceInfo(
-                        id: cal.calendarIdentifier,
-                        title: cal.title,
-                        accountName: cal.source?.title ?? localLabel,
-                        color: Self.extractRGB(from: cal.cgColor),
-                        isReminderList: false,
-                        isEditable: cal.allowsContentModifications
+        let results: [CalendarSourceInfo] = withStoreLock {
+            var list: [CalendarSourceInfo] = []
+            if calAuth {
+                let cals = store.calendars(for: .event)
+                for cal in cals {
+                    list.append(
+                        CalendarSourceInfo(
+                            id: cal.calendarIdentifier,
+                            title: cal.title,
+                            accountName: cal.source?.title ?? localLabel,
+                            color: Self.extractRGB(from: cal.cgColor),
+                            isReminderList: false,
+                            isEditable: cal.allowsContentModifications,
+                            isHolidayCalendar: Self.detectHolidayCalendar(cal)
+                        )
                     )
-                )
+                }
             }
-        }
 
-        if includeReminders && reminderAccessState == .authorized {
-            let rCals = store.calendars(for: .reminder)
-            for cal in rCals {
-                results.append(
-                    CalendarSourceInfo(
-                        id: cal.calendarIdentifier,
-                        title: cal.title,
-                        accountName: "\(cal.source?.title ?? s.reminderSegment) · \(s.reminderSegment)",
-                        color: Self.extractRGB(from: cal.cgColor),
-                        isReminderList: true,
-                        isEditable: cal.allowsContentModifications
+            if remAuth {
+                let rCals = store.calendars(for: .reminder)
+                for cal in rCals {
+                    list.append(
+                        CalendarSourceInfo(
+                            id: cal.calendarIdentifier,
+                            title: cal.title,
+                            accountName: "\(cal.source?.title ?? s.reminderSegment) · \(s.reminderSegment)",
+                            color: Self.extractRGB(from: cal.cgColor),
+                            isReminderList: true,
+                            isEditable: cal.allowsContentModifications
+                        )
                     )
-                )
+                }
             }
+            return list
         }
 
         return results.sorted {
@@ -134,12 +146,36 @@ public final class EventKitService: @unchecked Sendable {
 
     public func defaultEventCalendarID() -> String? {
         guard calendarAccessState == .authorized else { return nil }
-        return store.defaultCalendarForNewEvents?.calendarIdentifier
+        return withStoreLock {
+            store.defaultCalendarForNewEvents?.calendarIdentifier
+        }
     }
 
     public func defaultReminderCalendarID() -> String? {
         guard reminderAccessState == .authorized else { return nil }
-        return store.defaultCalendarForNewReminders()?.calendarIdentifier
+        return withStoreLock {
+            store.defaultCalendarForNewReminders()?.calendarIdentifier
+        }
+    }
+
+    public func fetchEventsSync(
+        from startDate: Date,
+        to endDate: Date,
+        hiddenCalendarIDs: Set<String> = [],
+        language: ResolvedLanguage = .zhHans
+    ) -> [AgendaItem] {
+        guard calendarAccessState == .authorized else { return [] }
+        let s = L10n.strings(for: language)
+        let mapped: [AgendaItem] = withStoreLock {
+            let cals = store.calendars(for: .event).filter { !hiddenCalendarIDs.contains($0.calendarIdentifier) }
+            guard !cals.isEmpty else { return [] }
+            let predicate = store.predicateForEvents(withStart: startDate, end: endDate, calendars: cals)
+            return store.events(matching: predicate).map { Self.mapEvent($0, strings: s) }
+        }
+        return mapped.sorted {
+            if $0.isAllDay != $1.isAllDay { return $0.isAllDay && !$1.isAllDay }
+            return $0.startDate < $1.startDate
+        }
     }
 
     public func fetchAgendaItems(
@@ -172,23 +208,42 @@ public final class EventKitService: @unchecked Sendable {
 
         // 1. Fetch EKEvents within [startDate, endDate]
         if calendarAccessState == .authorized {
-            let visibleCals = store.calendars(for: .event).filter { !hiddenCalendarIDs.contains($0.calendarIdentifier) }
-            if !visibleCals.isEmpty {
+            let mappedEvents: [AgendaItem] = withStoreLock {
+                let visibleCals = store.calendars(for: .event).filter { !hiddenCalendarIDs.contains($0.calendarIdentifier) }
+                guard !visibleCals.isEmpty else { return [] }
                 let predicate = store.predicateForEvents(withStart: startDate, end: endDate, calendars: visibleCals)
-                let events = store.events(matching: predicate)
-                for ev in events {
-                    allItems.append(Self.mapEvent(ev, strings: s))
-                }
+                return store.events(matching: predicate).map { Self.mapEvent($0, strings: s) }
             }
+            allItems.append(contentsOf: mappedEvents)
         }
 
         // 2. Fetch EKReminders within [startDate, endDate]
         if includeReminders && reminderAccessState == .authorized {
-            let visibleReminderCals = store.calendars(for: .reminder).filter {
-                !hiddenCalendarIDs.contains($0.calendarIdentifier)
+            let predicates: (NSPredicate, NSPredicate)? = withStoreLock {
+                let visibleReminderCals = store.calendars(for: .reminder).filter {
+                    !hiddenCalendarIDs.contains($0.calendarIdentifier)
+                }
+                guard !visibleReminderCals.isEmpty else { return nil }
+                let incompletePredicate = store.predicateForIncompleteReminders(
+                    withDueDateStarting: nil,
+                    ending: endDate,
+                    calendars: visibleReminderCals
+                )
+                let completedPredicate = store.predicateForCompletedReminders(
+                    withCompletionDateStarting: startDate,
+                    ending: endDate,
+                    calendars: visibleReminderCals
+                )
+                return (incompletePredicate, completedPredicate)
             }
-            if !visibleReminderCals.isEmpty {
-                let reminders = await fetchRemindersAsync(in: visibleReminderCals, start: startDate, end: endDate, strings: s)
+            if let (incompletePredicate, completedPredicate) = predicates {
+                let reminders = await fetchRemindersAsync(
+                    incompletePredicate: incompletePredicate,
+                    completedPredicate: completedPredicate,
+                    start: startDate,
+                    end: endDate,
+                    strings: s
+                )
                 allItems.append(contentsOf: reminders)
             }
         }
@@ -205,36 +260,28 @@ public final class EventKitService: @unchecked Sendable {
     }
 
     private func fetchRemindersAsync(
-        in calendars: [EKCalendar],
+        incompletePredicate: NSPredicate,
+        completedPredicate: NSPredicate,
         start: Date,
         end: Date,
         strings: L10nStrings
     ) async -> [AgendaItem] {
-        let incompletePredicate = store.predicateForIncompleteReminders(
-            withDueDateStarting: nil,
-            ending: end,
-            calendars: calendars
-        )
-        let completedPredicate = store.predicateForCompletedReminders(
-            withCompletionDateStarting: start,
-            ending: end,
-            calendars: calendars
-        )
-
         let incomplete = await runReminderFetch(incompletePredicate)
         let completed = await runReminderFetch(completedPredicate)
 
         let cal = Calendar.current
         let todayStart = cal.startOfDay(for: Date())
 
-        var mapped: [AgendaItem] = []
-        for item in incomplete + completed {
-            guard let mappedItem = Self.mapReminder(item, windowStart: start, windowEnd: end, todayStart: todayStart, strings: strings) else {
-                continue
+        return withStoreLock {
+            var mapped: [AgendaItem] = []
+            for item in incomplete + completed {
+                guard let mappedItem = Self.mapReminder(item, windowStart: start, windowEnd: end, todayStart: todayStart, strings: strings) else {
+                    continue
+                }
+                mapped.append(mappedItem)
             }
-            mapped.append(mappedItem)
+            return mapped
         }
-        return mapped
     }
 
     private func runReminderFetch(_ predicate: NSPredicate) async -> [EKReminder] {
@@ -243,8 +290,10 @@ public final class EventKitService: @unchecked Sendable {
             init(_ items: [EKReminder]) { self.items = items }
         }
         let boxed = await withCheckedContinuation { (continuation: CheckedContinuation<Box, Never>) in
-            store.fetchReminders(matching: predicate) { reminders in
-                continuation.resume(returning: Box(reminders ?? []))
+            _ = withStoreLock {
+                store.fetchReminders(matching: predicate) { reminders in
+                    continuation.resume(returning: Box(reminders ?? []))
+                }
             }
         }
         return boxed.items
@@ -296,6 +345,15 @@ public final class EventKitService: @unchecked Sendable {
             }
 
             reminder.alarms = draft.alertMinutesBefore.map { [EKAlarm(relativeOffset: TimeInterval(-$0 * 60))] }
+            let (existingRemOption, existingRemEnd) = Self.parseRecurrenceOption(from: reminder.recurrenceRules)
+            let remRecurrenceChanged = (draft.recurrenceOption != .customPreserved)
+                && (draft.recurrenceOption != existingRemOption || !Self.isSameRecurrenceEnd(existingRemEnd, draft.recurrenceEndDate))
+            if (draft.editingEntityID == nil || remRecurrenceChanged) && draft.recurrenceOption != .customPreserved {
+                reminder.recurrenceRules = Self.makeEKRecurrenceRule(
+                    option: draft.recurrenceOption,
+                    endDate: draft.recurrenceEndDate
+                ).map { [$0] }
+            }
             try store.save(reminder, commit: true)
             return
         }
@@ -333,7 +391,21 @@ public final class EventKitService: @unchecked Sendable {
         event.notes = draft.notes.isEmpty ? nil : draft.notes
         event.alarms = draft.alertMinutesBefore.map { [EKAlarm(relativeOffset: TimeInterval(-$0 * 60))] }
 
-        try store.save(event, span: .thisEvent, commit: true)
+        let (existingOption, existingEnd) = Self.parseRecurrenceOption(from: event.recurrenceRules)
+        let hadExistingRules = event.hasRecurrenceRules
+        let recurrenceChanged = (draft.recurrenceOption != .customPreserved)
+            && (draft.recurrenceOption != existingOption || !Self.isSameRecurrenceEnd(existingEnd, draft.recurrenceEndDate))
+        if (draft.editingEntityID == nil || recurrenceChanged) && draft.recurrenceOption != .customPreserved {
+            event.recurrenceRules = Self.makeEKRecurrenceRule(
+                option: draft.recurrenceOption,
+                endDate: draft.recurrenceEndDate
+            ).map { [$0] }
+        }
+
+        let saveSpan: EKSpan = (draft.editingEntityID != nil && recurrenceChanged && (draft.isRecurring || hadExistingRules || event.hasRecurrenceRules))
+            ? .futureEvents
+            : .thisEvent
+        try store.save(event, span: saveSpan, commit: true)
     }
 
     public func toggleReminderCompletion(_ item: AgendaItem) throws {
@@ -413,7 +485,221 @@ public final class EventKitService: @unchecked Sendable {
             ?? (store.calendarItem(withIdentifier: identifier) as? EKEvent)
     }
 
-    // MARK: - Pure Mappers
+    // MARK: - Pure Mappers & Recurrence / Attendee / Holiday Helpers
+
+    public static func makeEKRecurrenceRule(
+        option: EventRecurrenceRuleOption,
+        endDate: Date? = nil
+    ) -> EKRecurrenceRule? {
+        let ekEnd: EKRecurrenceEnd? = endDate.map { rawEnd in
+            let endOfDay = Calendar.current.date(bySettingHour: 23, minute: 59, second: 59, of: rawEnd) ?? rawEnd
+            return EKRecurrenceEnd(end: endOfDay)
+        }
+
+        switch option {
+        case .none, .customPreserved:
+            return nil
+        case .daily:
+            return EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: ekEnd)
+        case .weekdays:
+            let workdays: [EKRecurrenceDayOfWeek] = [
+                .monday, .tuesday, .wednesday, .thursday, .friday
+            ].map { EKRecurrenceDayOfWeek($0) }
+            return EKRecurrenceRule(
+                recurrenceWith: .weekly,
+                interval: 1,
+                daysOfTheWeek: workdays,
+                daysOfTheMonth: nil,
+                monthsOfTheYear: nil,
+                weeksOfTheYear: nil,
+                daysOfTheYear: nil,
+                setPositions: nil,
+                end: ekEnd
+            )
+        case .weekly:
+            return EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: ekEnd)
+        case .biweekly:
+            return EKRecurrenceRule(recurrenceWith: .weekly, interval: 2, end: ekEnd)
+        case .monthly:
+            return EKRecurrenceRule(recurrenceWith: .monthly, interval: 1, end: ekEnd)
+        case .yearly:
+            return EKRecurrenceRule(recurrenceWith: .yearly, interval: 1, end: ekEnd)
+        }
+    }
+
+    public static func isSameRecurrenceEnd(_ lhs: Date?, _ rhs: Date?) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil):
+            return true
+        case let (l?, r?):
+            return Calendar.current.isDate(l, inSameDayAs: r)
+        default:
+            return false
+        }
+    }
+
+    public static func parseRecurrenceOption(
+        from rules: [EKRecurrenceRule]?
+    ) -> (EventRecurrenceRuleOption, Date?) {
+        guard let rules, !rules.isEmpty else {
+            return (.none, nil)
+        }
+        let rule = rules[0]
+        let endDate = rule.recurrenceEnd?.endDate
+
+        if rules.count > 1 || (rule.recurrenceEnd?.occurrenceCount ?? 0) > 0 {
+            return (.customPreserved, endDate)
+        }
+
+        let hasCustomPositions = (rule.daysOfTheMonth?.isEmpty == false)
+            || (rule.monthsOfTheYear?.isEmpty == false)
+            || (rule.weeksOfTheYear?.isEmpty == false)
+            || (rule.daysOfTheYear?.isEmpty == false)
+            || (rule.setPositions?.isEmpty == false)
+
+        if hasCustomPositions {
+            return (.customPreserved, endDate)
+        }
+
+        let dow = rule.daysOfTheWeek ?? []
+        if dow.contains(where: { $0.weekNumber != 0 }) {
+            return (.customPreserved, endDate)
+        }
+
+        switch rule.frequency {
+        case .daily:
+            guard dow.isEmpty else { return (.customPreserved, endDate) }
+            return (rule.interval == 1 ? .daily : .customPreserved, endDate)
+        case .weekly:
+            let days = Set(dow.map(\.dayOfTheWeek))
+            let weekdaysSet: Set<EKWeekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
+            if rule.interval == 1 && dow.count == 5 && days == weekdaysSet {
+                return (.weekdays, endDate)
+            }
+            if dow.isEmpty {
+                if rule.interval == 1 { return (.weekly, endDate) }
+                if rule.interval == 2 { return (.biweekly, endDate) }
+            }
+            return (.customPreserved, endDate)
+        case .monthly:
+            guard dow.isEmpty else { return (.customPreserved, endDate) }
+            return (rule.interval == 1 ? .monthly : .customPreserved, endDate)
+        case .yearly:
+            guard dow.isEmpty else { return (.customPreserved, endDate) }
+            return (rule.interval == 1 ? .yearly : .customPreserved, endDate)
+        @unknown default:
+            return (.customPreserved, endDate)
+        }
+    }
+
+    public static func isHolidayCalendarTitle(_ title: String, sourceTitle: String? = nil, isEditable: Bool = false, isSubscription: Bool = false) -> Bool {
+        guard !isEditable || isSubscription else { return false }
+        let combined = "\(title) \(sourceTitle ?? "")".lowercased()
+        let keywords = [
+            "holiday", "holidays", "节假日", "法定节假日", "法定節假日", "假日", "假期", "节日", "節日",
+            "祝日", "日本の祝日", "공휴일", "feiertag", "feiertage", "jours fériés", "fériés",
+            "festivos", "días festivos", "święta", "feriados", "свята", "праздники"
+        ]
+        return keywords.contains { combined.contains($0) }
+    }
+
+    private static func detectHolidayCalendar(_ cal: EKCalendar) -> Bool {
+        isHolidayCalendarTitle(
+            cal.title,
+            sourceTitle: cal.source?.title,
+            isEditable: cal.allowsContentModifications,
+            isSubscription: cal.type == .subscription
+        )
+    }
+
+    private static func extractAttendees(from ev: EKEvent, strings: L10nStrings) -> [EventAttendeeInfo] {
+        var list: [EventAttendeeInfo] = []
+        var seenKeys: Set<String> = []
+
+        func mapStatus(_ raw: EKParticipantStatus) -> AttendeeResponseStatus {
+            switch raw {
+            case .accepted, .completed: return .accepted
+            case .declined: return .declined
+            case .tentative, .inProcess: return .tentative
+            case .pending, .unknown, .delegated: return .pending
+            @unknown default: return .pending
+            }
+        }
+
+        func extractEmail(from url: URL) -> String? {
+            let str = url.absoluteString
+            if str.lowercased().hasPrefix("mailto:") {
+                let mail = String(str.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
+                return mail.isEmpty ? nil : mail
+            }
+            return nil
+        }
+
+        func cleanName(_ participant: EKParticipant, email: String?) -> String {
+            if let name = participant.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                return name
+            }
+            if let email, !email.isEmpty {
+                return email
+            }
+            let fallback = participant.url.absoluteString
+            return fallback.isEmpty ? strings.unnamedParticipant : fallback
+        }
+
+        let organizerEmail = ev.organizer.flatMap { extractEmail(from: $0.url) }?.lowercased()
+        let organizerURLKey = ev.organizer?.url.absoluteString.lowercased()
+
+        if let org = ev.organizer {
+            let email = extractEmail(from: org.url)
+            let key = (email ?? org.url.absoluteString).lowercased()
+            if !key.isEmpty {
+                seenKeys.insert(key)
+            }
+            // Only show organizer when there are actual attendees or organizer isn't sole self-owner without guests
+            if (ev.attendees?.isEmpty == false) {
+                list.append(
+                    EventAttendeeInfo(
+                        id: key.isEmpty ? "organizer" : key,
+                        name: cleanName(org, email: email),
+                        email: email,
+                        status: .accepted,
+                        isOrganizer: true,
+                        isCurrentUser: org.isCurrentUser
+                    )
+                )
+            }
+        }
+
+        for att in ev.attendees ?? [] {
+            let email = extractEmail(from: att.url)
+            let key = (email ?? att.url.absoluteString).lowercased()
+            let matchesOrganizer = (!key.isEmpty && (key == organizerEmail || key == organizerURLKey))
+            if matchesOrganizer {
+                continue
+            }
+            let dedupKey = key.isEmpty ? UUID().uuidString : key
+            guard !seenKeys.contains(dedupKey) else { continue }
+            seenKeys.insert(dedupKey)
+
+            list.append(
+                EventAttendeeInfo(
+                    id: dedupKey,
+                    name: cleanName(att, email: email),
+                    email: email,
+                    status: mapStatus(att.participantStatus),
+                    isOrganizer: false,
+                    isCurrentUser: att.isCurrentUser
+                )
+            )
+        }
+
+        return list.sorted { lhs, rhs in
+            if lhs.isOrganizer != rhs.isOrganizer { return lhs.isOrganizer }
+            if lhs.isCurrentUser != rhs.isCurrentUser { return lhs.isCurrentUser }
+            if lhs.status.sortRank != rhs.status.sortRank { return lhs.status.sortRank < rhs.status.sortRank }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+    }
 
     private static func mapEvent(_ ev: EKEvent, strings: L10nStrings) -> AgendaItem {
         let entityID = ev.eventIdentifier ?? ev.calendarItemIdentifier
@@ -424,6 +710,8 @@ public final class EventKitService: @unchecked Sendable {
         let firstRelativeAlarmMinutes: Int? = ev.alarms?.first.map { alarm in
             max(Int(round(-alarm.relativeOffset / 60.0)), 0)
         }
+        let (recOption, recEnd) = parseRecurrenceOption(from: ev.recurrenceRules)
+        let isHoliday = ev.isAllDay && (ev.calendar.map(detectHolidayCalendar) ?? false)
 
         return AgendaItem(
             id: uniqueID,
@@ -437,11 +725,15 @@ public final class EventKitService: @unchecked Sendable {
             endDate: ev.endDate,
             isAllDay: ev.isAllDay,
             isRecurring: ev.hasRecurrenceRules,
+            recurrenceOption: recOption,
+            recurrenceEndDate: recEnd,
             location: ev.location,
             notes: ev.notes,
             url: ev.url,
             meeting: meeting,
-            alertMinutesBefore: firstRelativeAlarmMinutes
+            alertMinutesBefore: firstRelativeAlarmMinutes,
+            attendees: extractAttendees(from: ev, strings: strings),
+            isHolidayEvent: isHoliday
         )
     }
 
@@ -477,6 +769,7 @@ public final class EventKitService: @unchecked Sendable {
         let firstRelativeAlarmMinutes: Int? = rem.alarms?.first.map { alarm in
             max(Int(round(-alarm.relativeOffset / 60.0)), 0)
         }
+        let (recOption, recEnd) = parseRecurrenceOption(from: rem.recurrenceRules)
 
         return AgendaItem(
             id: "reminder#\(rem.calendarItemIdentifier)",
@@ -490,6 +783,8 @@ public final class EventKitService: @unchecked Sendable {
             endDate: effectiveStart.addingTimeInterval(1800),
             isAllDay: isAllDay,
             isRecurring: rem.hasRecurrenceRules,
+            recurrenceOption: recOption,
+            recurrenceEndDate: recEnd,
             location: rem.location,
             notes: rem.notes,
             url: rem.url,

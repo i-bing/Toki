@@ -185,6 +185,34 @@ public final class AppSettings {
         didSet { defaults.set(popoverMaterial.rawValue, forKey: "popoverMaterial") }
     }
 
+    public var showDesktopWidget: Bool {
+        didSet { defaults.set(showDesktopWidget, forKey: "showDesktopWidget") }
+    }
+
+    public var desktopWidgetSize: TokiWidgetSize {
+        didSet { defaults.set(desktopWidgetSize.rawValue, forKey: "desktopWidgetSize") }
+    }
+
+    public var desktopWidgetOriginX: Double? {
+        didSet {
+            if let desktopWidgetOriginX {
+                defaults.set(desktopWidgetOriginX, forKey: "desktopWidgetOriginX")
+            } else {
+                defaults.removeObject(forKey: "desktopWidgetOriginX")
+            }
+        }
+    }
+
+    public var desktopWidgetOriginY: Double? {
+        didSet {
+            if let desktopWidgetOriginY {
+                defaults.set(desktopWidgetOriginY, forKey: "desktopWidgetOriginY")
+            } else {
+                defaults.removeObject(forKey: "desktopWidgetOriginY")
+            }
+        }
+    }
+
     // MARK: - Tab 2: Calendar
     public var firstWeekday: Int {
         didSet { defaults.set(firstWeekday, forKey: "firstWeekday") }
@@ -312,6 +340,10 @@ public final class AppSettings {
         self.appearanceMode = AppearanceMode(rawValue: defaults.string(forKey: "appearanceMode") ?? "") ?? .system
         self.windowTranslucent = boolVal("windowTranslucent", fallback: true)
         self.popoverMaterial = PopoverMaterialOption(rawValue: defaults.string(forKey: "popoverMaterial") ?? "") ?? .ultraThin
+        self.showDesktopWidget = boolVal("showDesktopWidget", fallback: false)
+        self.desktopWidgetSize = TokiWidgetSize(rawValue: defaults.string(forKey: "desktopWidgetSize") ?? "") ?? .medium
+        self.desktopWidgetOriginX = defaults.object(forKey: "desktopWidgetOriginX") == nil ? nil : defaults.double(forKey: "desktopWidgetOriginX")
+        self.desktopWidgetOriginY = defaults.object(forKey: "desktopWidgetOriginY") == nil ? nil : defaults.double(forKey: "desktopWidgetOriginY")
 
         self.firstWeekday = intVal("firstWeekday", fallback: 1)
         self.weekdaySymbolStyle = WeekdaySymbolStyle(rawValue: defaults.string(forKey: "weekdaySymbolStyle") ?? "") ?? .zhouChinese
@@ -432,5 +464,48 @@ public final class AppSettings {
         case kVK_ANSI_Semicolon: return ";"
         default: return "Key\(code)"
         }
+    }
+}
+
+public struct WidgetPreferencesSnapshot: Sendable, Equatable {
+    public static let hostSuiteName = "com.yun.toki"
+
+    public let language: ResolvedLanguage
+    public let firstWeekday: Int
+    public let showLunar: Bool
+    public let showHolidaysAndSolarTerms: Bool
+    public let showEventDots: Bool
+    public let use24Hour: Bool
+    public let hiddenCalendarIDs: Set<String>
+
+    public static func load(
+        from primary: UserDefaults? = UserDefaults(suiteName: hostSuiteName),
+        fallback: UserDefaults = .standard
+    ) -> WidgetPreferencesSnapshot {
+        func rawObject(_ key: String) -> Any? {
+            primary?.object(forKey: key) ?? fallback.object(forKey: key)
+        }
+        func boolVal(_ key: String, defaultValue: Bool) -> Bool {
+            if let num = rawObject(key) as? NSNumber { return num.boolValue }
+            return defaultValue
+        }
+        func intVal(_ key: String, defaultValue: Int) -> Int {
+            if let num = rawObject(key) as? NSNumber { return num.intValue }
+            return defaultValue
+        }
+
+        let rawLang = (rawObject("appLanguage") as? String) ?? ""
+        let lang = AppLanguage(rawValue: rawLang)?.resolved ?? ResolvedLanguage.fromSystem()
+        let hidden = Set((rawObject("hiddenCalendarIDs") as? [String]) ?? [])
+
+        return WidgetPreferencesSnapshot(
+            language: lang,
+            firstWeekday: intVal("firstWeekday", defaultValue: 1),
+            showLunar: boolVal("showLunar", defaultValue: true),
+            showHolidaysAndSolarTerms: boolVal("showHolidaysAndSolarTerms", defaultValue: true),
+            showEventDots: boolVal("showEventDots", defaultValue: true),
+            use24Hour: boolVal("menuBarUse24Hour", defaultValue: true),
+            hiddenCalendarIDs: hidden
+        )
     }
 }

@@ -6,6 +6,7 @@ public struct QuickEntryToken: Sendable, Equatable, Identifiable {
         case time = "时间"
         case duration = "时长"
         case allDay = "全天"
+        case recurrence = "重复"
         case calendar = "日历"
         case reminderFlag = "待办"
 
@@ -15,6 +16,7 @@ public struct QuickEntryToken: Sendable, Equatable, Identifiable {
             case .time: return strings.tokenTime
             case .duration: return strings.tokenDuration
             case .allDay: return strings.allDay
+            case .recurrence: return strings.repeatLabel
             case .calendar: return strings.tokenCalendar
             case .reminderFlag: return strings.reminderShort
             }
@@ -34,6 +36,7 @@ public struct QuickEntryParseResult: Sendable, Equatable {
     public let endDate: Date
     public let isAllDay: Bool
     public let isReminder: Bool
+    public let recurrenceOption: EventRecurrenceRuleOption
     public let matchedCalendar: CalendarSourceInfo?
     public let tokens: [QuickEntryToken]
 
@@ -78,6 +81,7 @@ public enum QuickEntryParser {
         var hasExplicitDuration = false
         var isAllDay = false
         var isReminder = false
+        var recurrenceOption: EventRecurrenceRuleOption = .none
         var matchedCalendar: CalendarSourceInfo? = nil
 
         func overlapsExisting(_ range: Range<String.Index>) -> Bool {
@@ -128,8 +132,48 @@ public enum QuickEntryParser {
             recordToken(kind: .allDay, range: match, display: l10n.allDay)
         }
 
-        // 4. Date parsing (Chinese + English)
+        // 3b. Recurrence rule (`每天`, `每个工作日`, `每周三`, `每两周`, `每月`, `每年`, `every Monday`, `daily`, `weekly`, etc.)
         let refDay = cal.startOfDay(for: referenceDate)
+        if let match = firstMatch(
+            pattern: #"(?:^|\s)(每个?工作日|每两周|隔周|每天|每日|每月|每年|每(?:周|星期|礼拜)[一二三四五六日天]?|every\s+other\s+week|every\s+2\s+weeks|every\s+weekday|every\s+day|every\s+month|every\s+year|every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|week)|weekdays|biweekly|daily|weekly|monthly|yearly|annually)(?=\s|$)"#,
+            in: working,
+            captureGroup: 1,
+            caseInsensitive: true
+        ), !overlapsExisting(match) {
+            let rawRec = String(working[match])
+            let normRec = rawRec.lowercased().replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            if normRec.contains("工作日") || normRec.contains("weekday") {
+                recurrenceOption = .weekdays
+            } else if normRec.contains("两周") || normRec.contains("隔周") || normRec.contains("other week") || normRec.contains("2 weeks") || normRec == "biweekly" {
+                recurrenceOption = .biweekly
+            } else if rawRec == "每天" || rawRec == "每日" || normRec == "daily" || normRec == "every day" {
+                recurrenceOption = .daily
+            } else if rawRec == "每月" || normRec == "monthly" || normRec == "every month" {
+                recurrenceOption = .monthly
+            } else if rawRec == "每年" || normRec == "yearly" || normRec == "annually" || normRec == "every year" {
+                recurrenceOption = .yearly
+            } else {
+                recurrenceOption = .weekly
+                // If a specific weekday is attached (`每周三` / `每周天` or `every Friday`), align start date to that weekday
+                if let lastChar = rawRec.last, let iso = chineseWeekdayIndex(lastChar),
+                   let resolved = resolveWeekday(isoTarget: iso, isNextWeek: false, from: refDay, calendar: cal) {
+                    targetDay = resolved
+                    hasExplicitDate = true
+                } else if normRec.hasPrefix("every "),
+                          normRec != "every week",
+                          let resolved = resolveEnglishDatePhrase("this " + String(normRec.dropFirst(6)), from: refDay, calendar: cal) {
+                    targetDay = resolved
+                    hasExplicitDate = true
+                }
+            }
+            recordToken(
+                kind: .recurrence,
+                range: match,
+                display: L10n.recurrenceLabel(recurrenceOption, language: language)
+            )
+        }
+
+        // 4. Date parsing (Chinese + English)
 
         // 4a. Explicit YYYY-MM-DD or YYYY/MM/DD or (YYYY年)?M月D日
         if let match = firstMatch(
@@ -189,7 +233,7 @@ public enum QuickEntryParser {
             in: working,
             caseInsensitive: true
            ), !overlapsExisting(match) {
-            let phrase = String(working[match]).lowercased()
+            let phrase = String(working[match]).lowercased().replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             if let resolved = resolveEnglishDatePhrase(phrase, from: refDay, calendar: cal) {
                 targetDay = resolved
                 hasExplicitDate = true
@@ -336,6 +380,7 @@ public enum QuickEntryParser {
             endDate: computedEnd,
             isAllDay: isAllDay,
             isReminder: isReminder,
+            recurrenceOption: recurrenceOption,
             matchedCalendar: matchedCalendar,
             tokens: sortedTokens
         )

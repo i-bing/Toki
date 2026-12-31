@@ -194,6 +194,27 @@ public struct SettingsWindowView: View {
                     }
                 }
             }
+
+            settingsGroup(title: s.groupDesktopWidget) {
+                settingsRow(s.showDesktopWidgetToggle) {
+                    Toggle("", isOn: $store.settings.showDesktopWidget)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .tint(RGBColor.coralAccent.swiftUIColor)
+                }
+                if store.settings.showDesktopWidget {
+                    Divider()
+                    settingsRow(s.widgetSizeLabel) {
+                        Picker("", selection: $store.settings.desktopWidgetSize) {
+                            ForEach(TokiWidgetSize.allCases) { sizeOpt in
+                                Text(L10n.widgetSizeName(sizeOpt, language: lang)).tag(sizeOpt)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 210)
+                    }
+                }
+            }
         }
     }
 
@@ -570,6 +591,32 @@ public struct SettingsWindowView: View {
             Text("v\(appVersion) · \(s.aboutBuildSubtitle)")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+
+            HStack(spacing: 8) {
+                Label(L10n.aboutAuthorLabel(in: lang), systemImage: "person.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                Text("·")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+
+                Button {
+                    NSWorkspace.shared.open(UpdateChecker.repositoryURL)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up.right.square")
+                            .font(.system(size: 11, weight: .medium))
+                        Text(UpdateChecker.repositoryURL.absoluteString)
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                    .padding(.vertical, 2)
+                    .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
 
             VStack(spacing: 6) {
                 HStack(spacing: 8) {

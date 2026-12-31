@@ -20,7 +20,7 @@
 ## 主な特徴
 
 - **100% ローカル双方向同期（テレメトリなし）**：macOS 標準の `EventKit` を通じて、iCloud、Google、Outlook/Exchange、Feishu/Lark、CalDAV のカレンダー予定（`EKEvent`）および Apple リマインダー（`EKReminder`）を直接読み書きします。外部アカウント登録やクラウド送信は一切ありません。
-- **旧暦・干支・二十四節気・法定休日バッジ**：旧暦、干支・十二支、Jean Meeus 天文アルゴリズムによる二十四節気、中国国務院の法定休日・振替出勤日バッジを内蔵（`2020–2027` オフライン同梱、設定から `holiday-cn` のワンクリック更新に対応）。
+- **旧暦・干支・二十四節気・法定休日バッジ**：旧暦、干支・十二支、Jean Meeus 天文アルゴリズムによる二十四節気、中国国務院の法定休日・振替出勤日バッジを内蔵（`2015–2027` オフライン同梱、設定から `holiday-cn` のワンクリック更新に対応）。
 - **ビデオ会議へワンクリック参加**：予定の場所やメモから **Zoom、Microsoft Teams、Google Meet、Webex、Tencent Meeting、Feishu/Lark、DingTalk** の会議 URL を自動検出し、`[参加]` ボタンを表示します（`J` キーで次の会議に即参加）。
 - **自然言語クイック入力**：`N` キーを押して英語または中国語の自然文で予定・リマインダーを素早く登録できます：
  - `Pickleball with Tom tomorrow from 10 to 12 /sport`

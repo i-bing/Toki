@@ -20,7 +20,7 @@
 ## Funkcje
 
 - **100% lokalna synchronizacja dwukierunkowa**: Łączy się bezpośrednio z systemowym `EventKit` w macOS, obsługując wydarzenia (`EKEvent`) oraz Przypomnienia Apple (`EKReminder`) z iCloud, Google, Outlook/Exchange, Feishu/Lark i CalDAV — bez logowania do chmury i bez telemetrii.
-- **Kalendarz księżycowy i dni ustawowo wolne**: Wbudowany kalendarz księżycowy, znaki zodiaku, 24 okresy słoneczne obliczane algorytmem astronomicznym Jeana Meeusa oraz oznaczenia dni wolnych i odrabianych na lata `2020–2027` (z aktualizacją online `holiday-cn` jednym kliknięciem).
+- **Kalendarz księżycowy i dni ustawowo wolne**: Wbudowany kalendarz księżycowy, znaki zodiaku, 24 okresy słoneczne obliczane algorytmem astronomicznym Jeana Meeusa oraz oznaczenia dni wolnych i odrabianych na lata `2015–2027` (z aktualizacją online `holiday-cn` jednym kliknięciem).
 - **Dołączanie do wideospotkań jednym kliknięciem**: Automatycznie wykrywa linki do **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark oraz DingTalk** w lokalizacji lub notatkach i wyświetla przycisk `[Dołącz]` (skrót `J` otwiera najbliższe spotkanie).
 - **Szybkie dodawanie w języku naturalnym**: Naciśnij `N`, aby błyskawicznie dodać wydarzenie lub zadanie po angielsku lub chińsku z podglądem rozpoznanych tokenów:
  - `Pickleball with Tom tomorrow from 10 to 12 /sport`

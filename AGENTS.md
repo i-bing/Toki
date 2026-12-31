@@ -13,12 +13,13 @@
 
 - `Package.swift` — Swift 6.0 package manifest (`TokiKit` library, `Toki` executable, `TokiTests` Swift Testing suite).
 - `Sources/Toki/main.swift` — Thin executable entry point invoking `TokiBootstrap.run()`.
-- `Sources/TokiKit/App/` — AppKit lifecycle (`TokiBootstrap`), menu bar item, lazy floating panels, window focus management (`StatusBarController`), dynamic template icon renderer (`StatusItemIconRenderer`), and Carbon global hotkey (`GlobalHotKeyManager`).
+- `Sources/TokiKit/App/` — AppKit lifecycle (`TokiBootstrap`), menu bar item, lazy floating panels, window focus management (`StatusBarController`), ambient desktop wallpaper widget (`DesktopWidgetController`), dynamic template icon renderer (`StatusItemIconRenderer`), and Carbon global hotkey (`GlobalHotKeyManager`).
 - `Sources/TokiKit/Models/` — Pure `Sendable` value models (`CalendarModels`) and CommandLineTools-safe `@LocalState` property wrapper (`LocalState`).
-- `Sources/TokiKit/Services/` — Offline lunar almanac, Jean Meeus Ch.25 solar term solver, `holiday-cn` loader (`AlmanacEngine`), async `EventKitService`, video conference URL extractor (`MeetingLinkDetector`), multi-timezone clock formatter (`MenuBarFormatRenderer`), bilingual natural-language parser (`QuickEntryParser`), and exhaustive 12-language localization catalog (`L10n`).
+- `Sources/TokiKit/Services/` — Offline lunar almanac, Jean Meeus Ch.25 solar term solver, `holiday-cn` loader (`AlmanacEngine`), async `EventKitService` (with `EKRecurrenceRule`, `EKParticipant` attendees, and subscribed global holiday detection), video conference & Apple Maps extractor (`MeetingLinkDetector`), multi-timezone clock formatter (`MenuBarFormatRenderer`), bilingual natural-language parser (`QuickEntryParser`), GitHub release checker (`UpdateChecker`), and exhaustive 12-language localization catalog (`L10n`).
 - `Sources/TokiKit/Store/` — `UserDefaults`-backed `@Observable` preferences (`AppSettings`) and central state/timer coordinator (`AppStore`).
-- `Sources/TokiKit/Views/` — SwiftUI floating panel (`PopoverRootView`, `MonthGridView`, `AgendaListView`), standalone event editor (`EventEditorWindowView`), and 5-tab preferences (`SettingsWindowView`).
-- `Sources/TokiKit/Resources/Holidays/` — Bundled `NateScarlet/holiday-cn` statutory off-day / workday JSON files (`2020.json`–`2027.json`).
+- `Sources/TokiKit/Views/` — SwiftUI floating panel (`PopoverRootView`, `MonthGridView`, `AgendaListView`), standalone event editor (`EventEditorWindowView`), Small/Medium/Large desktop widget views (`DesktopWidgetViews`), and 5-tab preferences (`SettingsWindowView`).
+- `Sources/TokiWidgetExtension/` — Native `WidgetKit` (`WidgetBundle` / `TimelineProvider`) Small/Medium/Large macOS widget extension target sharing `TokiKit`.
+- `Sources/TokiKit/Resources/Holidays/` — Bundled `NateScarlet/holiday-cn` statutory off-day / workday JSON files (`2015.json`–`2027.json`).
 - `Tests/TokiTests/TokiTests.swift` — `Swift Testing` (`@Suite`, `@Test`, `#expect`) verification and geometry regression guards.
 - `scripts/build_app.sh` & `scripts/package_dmg.sh` — Local `.app` bundle builder (CoreGraphics `.icns` + `Info.plist` + ad-hoc signing) and `.dmg` packager.
 - `.github/workflows/ci.yml` & `.github/workflows/release.yml` — GitHub Actions CI check on push/PR and automated `.dmg` + `.zip` + `SHA256SUMS.txt` GitHub Release publisher on `v*` tags.

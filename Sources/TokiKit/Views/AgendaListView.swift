@@ -211,6 +211,12 @@ private struct AgendaRowCard: View {
                             .foregroundStyle(item.isCompletedReminder ? .secondary : .primary)
                             .lineLimit(1)
 
+                        if item.isRecurring {
+                            Image(systemName: "arrow.2.squarepath")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                        }
+
                         if isOngoing {
                             Text(strings.ongoing)
                                 .font(.system(size: 9, weight: .bold))
@@ -393,41 +399,82 @@ public struct EventDetailPopoverView: View {
                             .font(.system(size: 12))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
+
+                        if item.isRecurring {
+                            HStack(spacing: 2) {
+                                Image(systemName: "arrow.2.squarepath")
+                                    .font(.system(size: 10))
+                                if item.recurrenceOption != .none && item.recurrenceOption != .customPreserved {
+                                    Text(L10n.recurrenceLabel(item.recurrenceOption, language: lang))
+                                        .font(.system(size: 11))
+                                }
+                            }
+                            .foregroundStyle(.tertiary)
+                        }
                     }
 
-                    if item.meeting != nil || (item.location?.isEmpty == false) {
+                    if let meeting = item.meeting {
                         HStack(spacing: 6) {
-                            Image(systemName: "location")
+                            Image(systemName: meeting.service.symbolName)
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
-                            Text(
-                                item.meeting.map { L10n.meetingServiceName($0.service, language: lang) }
-                                    ?? item.location ?? ""
-                            )
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            Text(L10n.meetingServiceName(meeting.service, language: lang))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
 
                             Spacer()
 
-                            if let meeting = item.meeting {
-                                Button {
-                                    store.joinMeeting(meeting)
-                                } label: {
-                                    Text(s.join)
-                                        .font(.system(size: 11.5, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 3.5)
-                                        .background(
-                                            RGBColor.coralAccent.swiftUIColor,
-                                            in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                        )
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
+                            Button {
+                                store.joinMeeting(meeting)
+                            } label: {
+                                Text(s.join)
+                                    .font(.system(size: 11.5, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 3.5)
+                                    .background(
+                                        RGBColor.coralAccent.swiftUIColor,
+                                        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    )
+                                    .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                         }
+                    }
+
+                    if let physicalLocation = MeetingLinkDetector.cleanPhysicalLocation(from: item.location) {
+                        Button {
+                            store.openLocationInMaps(physicalLocation)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "location")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(.secondary)
+                                Text(physicalLocation)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+
+                                Spacer(minLength: 4)
+
+                                HStack(spacing: 2) {
+                                    Image(systemName: "map")
+                                        .font(.system(size: 10, weight: .semibold))
+                                    Text(s.openInMapsButton)
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                }
+                                .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2.5)
+                                .background(
+                                    RGBColor.coralAccent.swiftUIColor.opacity(0.13),
+                                    in: Capsule()
+                                )
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     HStack(spacing: 6) {
@@ -443,6 +490,66 @@ public struct EventDetailPopoverView: View {
                                 .font(.system(size: 11))
                                 .foregroundStyle(.tertiary)
                         }
+                    }
+                }
+
+                if !item.attendees.isEmpty {
+                    Divider().opacity(0.5)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "person.2")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                            Text("\(s.attendeesHeader) (\(item.attendees.count))")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                        }
+
+                        ScrollView(.vertical, showsIndicators: item.attendees.count > 4) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                ForEach(item.attendees) { attendee in
+                                    HStack(spacing: 6) {
+                                        Image(systemName: attendee.status.symbolName)
+                                            .font(.system(size: 11.5))
+                                            .foregroundStyle(attendeeStatusColor(attendee.status))
+                                            .help(L10n.attendeeStatusLabel(attendee.status, language: lang))
+
+                                        Text(attendee.name)
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(
+                                                attendee.status == .declined ? .secondary : .primary
+                                            )
+                                            .strikethrough(attendee.status == .declined)
+                                            .lineLimit(1)
+
+                                        if attendee.isOrganizer {
+                                            Text(s.organizerBadge)
+                                                .font(.system(size: 9.5, weight: .semibold))
+                                                .foregroundStyle(.secondary)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(Color.primary.opacity(0.07), in: Capsule())
+                                        } else if attendee.isCurrentUser {
+                                            Text(s.youBadge)
+                                                .font(.system(size: 9.5, weight: .semibold))
+                                                .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(RGBColor.coralAccent.swiftUIColor.opacity(0.13), in: Capsule())
+                                        }
+
+                                        Spacer(minLength: 2)
+
+                                        Text(L10n.attendeeStatusLabel(attendee.status, language: lang))
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.tertiary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 112)
                     }
                 }
 
@@ -500,7 +607,7 @@ public struct EventDetailPopoverView: View {
                             }
                         }
                     }
-                    .frame(maxHeight: 200)
+                    .frame(maxHeight: item.attendees.isEmpty ? 200 : 136)
                 }
             }
             .padding(16)
@@ -518,5 +625,14 @@ public struct EventDetailPopoverView: View {
         let st = SharedTimeFormatters.hourMinute.string(from: item.startDate)
         let et = SharedTimeFormatters.hourMinute.string(from: item.endDate)
         return "\(dayPart) \(st)-\(et)"
+    }
+
+    private func attendeeStatusColor(_ status: AttendeeResponseStatus) -> Color {
+        switch status {
+        case .accepted: return RGBColor.holidayGreen.swiftUIColor
+        case .tentative: return RGBColor.workdayAmber.swiftUIColor
+        case .declined: return RGBColor.coralAccent.swiftUIColor
+        case .pending: return .secondary
+        }
     }
 }

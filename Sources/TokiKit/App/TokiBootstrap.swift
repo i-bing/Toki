@@ -154,12 +154,19 @@ public enum TokiBootstrap {
                 startDate: baseDay.addingTimeInterval(14 * 3600 + 30 * 60),
                 endDate: baseDay.addingTimeInterval(15 * 3600 + 30 * 60),
                 isAllDay: false,
-                isRecurring: false,
-                location: "飞书会议",
+                isRecurring: true,
+                recurrenceOption: .weekly,
+                location: "上海外滩 18 号",
                 notes: "讨论状态栏悬浮面板、多显示器定位与中式万年历细节。",
                 url: sampleMeeting.url,
                 meeting: sampleMeeting,
-                alertMinutesBefore: 15
+                alertMinutesBefore: 15,
+                attendees: [
+                    EventAttendeeInfo(id: "a1", name: "Yun", email: "yun@example.com", status: .accepted, isOrganizer: true),
+                    EventAttendeeInfo(id: "a2", name: "Alex Chen", email: "alex@example.com", status: .accepted, isCurrentUser: true),
+                    EventAttendeeInfo(id: "a3", name: "Sara Lin", email: "sara@example.com", status: .tentative),
+                    EventAttendeeInfo(id: "a4", name: "Tom Wu", email: "tom@example.com", status: .pending)
+                ]
             ),
             AgendaItem(
                 id: "s2",
@@ -239,6 +246,39 @@ public enum TokiBootstrap {
             view: PopoverRootView(store: store),
             appearance: NSAppearance(named: .darkAqua),
             to: outURL.appendingPathComponent("popover-de-dark.png")
+        )
+
+        store.settings.appLanguage = .en
+        let sampleDraft = EventDraft(
+            title: "Weekly Architecture Sync",
+            location: "Room 4B",
+            startDate: baseDay.addingTimeInterval(10 * 3600),
+            endDate: baseDay.addingTimeInterval(11 * 3600),
+            recurrenceOption: .weekly,
+            recurrenceEndDate: baseDay.addingTimeInterval(30 * 86_400)
+        )
+        renderSnapshot(
+            view: EventEditorWindowView(store: store, initialDraft: sampleDraft, onClose: {}),
+            appearance: NSAppearance(named: .aqua),
+            to: outURL.appendingPathComponent("editor-recurrence-en.png")
+        )
+
+        store.settings.appLanguage = .zhHans
+        let widgetData = TokiWidgetSnapshotData.from(store: store)
+        renderSnapshot(
+            view: TokiDesktopWidgetView(data: widgetData, size: .small, includeCardChrome: true, settings: store.settings),
+            appearance: NSAppearance(named: .aqua),
+            to: outURL.appendingPathComponent("widget-small.png")
+        )
+        renderSnapshot(
+            view: TokiDesktopWidgetView(data: widgetData, size: .medium, includeCardChrome: true, settings: store.settings),
+            appearance: NSAppearance(named: .aqua),
+            to: outURL.appendingPathComponent("widget-medium.png")
+        )
+        renderSnapshot(
+            view: TokiDesktopWidgetView(data: widgetData, size: .large, includeCardChrome: true, settings: store.settings),
+            appearance: NSAppearance(named: .darkAqua),
+            to: outURL.appendingPathComponent("widget-large-dark.png")
         )
     }
 

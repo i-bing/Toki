@@ -82,6 +82,70 @@ public struct DayAlmanacInfo: Sendable, Equatable, Identifiable {
         self.subtitle = subtitle
         self.subtitleKind = subtitleKind
     }
+
+    public func withOverrideFestivalSubtitle(_ holidayTitle: String) -> DayAlmanacInfo {
+        let trimmed = holidayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return self }
+        return DayAlmanacInfo(
+            date: date,
+            dayNumber: dayNumber,
+            isCurrentMonth: isCurrentMonth,
+            isWeekend: isWeekend,
+            isoWeekNumber: isoWeekNumber,
+            lunarMonthName: lunarMonthName,
+            lunarDayName: lunarDayName,
+            lunarFullText: lunarFullText,
+            ganZhiZodiacYear: ganZhiZodiacYear,
+            solarTerm: solarTerm,
+            festivalName: trimmed,
+            statutoryBadge: statutoryBadge,
+            subtitle: trimmed,
+            subtitleKind: .festival
+        )
+    }
+
+    public func applyingExternalHoliday(
+        _ holidayTitle: String?,
+        language: ResolvedLanguage,
+        showLunar: Bool,
+        showHolidays: Bool
+    ) -> DayAlmanacInfo {
+        guard showHolidays,
+              let raw = holidayTitle?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else {
+            return self
+        }
+        let shouldApply = !language.isChineseFamily
+            || !showLunar
+            || subtitle.isEmpty
+            || subtitleKind == .lunarDay
+            || subtitleKind == .lunarMonthStart
+        guard shouldApply else { return self }
+        return withOverrideFestivalSubtitle(raw)
+    }
+
+    public static func extractExternalHolidays(
+        from items: [AgendaItem],
+        holidayCalendarIDs: Set<String> = [],
+        calendar: Calendar = .current
+    ) -> [Date: String] {
+        var map: [Date: String] = [:]
+        for item in items where item.isAllDay && (item.isHolidayEvent || holidayCalendarIDs.contains(item.calendarID)) {
+            let startDay = calendar.startOfDay(for: item.startDate)
+            let endDay = calendar.startOfDay(for: max(item.endDate.addingTimeInterval(-1), item.startDate))
+            var cursor = startDay
+            var guardCount = 0
+            while cursor <= endDay && guardCount < 14 {
+                if map[cursor] == nil {
+                    map[cursor] = item.title
+                }
+                guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+                cursor = next
+                guardCount += 1
+            }
+        }
+        return map
+    }
 }
 
 public enum MeetingService: String, Sendable, Equatable, CaseIterable {
@@ -92,30 +156,6 @@ public enum MeetingService: String, Sendable, Equatable, CaseIterable {
     case zoom
     case googleMeet
     case webex
-
-    public var displayName: String {
-        switch self {
-        case .tencentMeeting: return "腾讯会议"
-        case .feishu: return "飞书会议"
-        case .dingTalk: return "钉钉会议"
-        case .teams: return "Microsoft Teams"
-        case .zoom: return "Zoom"
-        case .googleMeet: return "Google Meet"
-        case .webex: return "Webex"
-        }
-    }
-
-    public var shortLabel: String {
-        switch self {
-        case .tencentMeeting: return "腾讯"
-        case .feishu: return "飞书"
-        case .dingTalk: return "钉钉"
-        case .teams: return "Teams"
-        case .zoom: return "Zoom"
-        case .googleMeet: return "Meet"
-        case .webex: return "Webex"
-        }
-    }
 
     public var symbolName: String {
         switch self {
@@ -139,6 +179,89 @@ public struct DetectedMeeting: Sendable, Equatable {
     }
 }
 
+public enum EventRecurrenceRuleOption: String, CaseIterable, Sendable, Equatable, Identifiable, Codable {
+    case none
+    case daily
+    case weekdays
+    case weekly
+    case biweekly
+    case monthly
+    case yearly
+    case customPreserved
+
+    public var id: String { rawValue }
+
+    public static var selectableCases: [EventRecurrenceRuleOption] {
+        [.none, .daily, .weekdays, .weekly, .biweekly, .monthly, .yearly]
+    }
+}
+
+public enum AttendeeResponseStatus: String, Sendable, Equatable, Codable {
+    case accepted
+    case tentative
+    case declined
+    case pending
+
+    public var symbolName: String {
+        switch self {
+        case .accepted: return "checkmark.circle.fill"
+        case .tentative: return "questionmark.circle.fill"
+        case .declined: return "xmark.circle.fill"
+        case .pending: return "clock.fill"
+        }
+    }
+
+    public var sortRank: Int {
+        switch self {
+        case .accepted: return 0
+        case .tentative: return 1
+        case .pending: return 2
+        case .declined: return 3
+        }
+    }
+}
+
+public struct EventAttendeeInfo: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let email: String?
+    public let status: AttendeeResponseStatus
+    public let isOrganizer: Bool
+    public let isCurrentUser: Bool
+
+    public init(
+        id: String,
+        name: String,
+        email: String? = nil,
+        status: AttendeeResponseStatus,
+        isOrganizer: Bool = false,
+        isCurrentUser: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.email = email
+        self.status = status
+        self.isOrganizer = isOrganizer
+        self.isCurrentUser = isCurrentUser
+    }
+}
+
+public enum TokiWidgetSize: String, CaseIterable, Sendable, Equatable, Identifiable, Codable {
+    case small
+    case medium
+    case large
+
+    public var id: String { rawValue }
+
+    public var pointSize: CGSize {
+        switch self {
+        case .small: return CGSize(width: 170, height: 170)
+        case .medium: return CGSize(width: 356, height: 170)
+        case .large: return CGSize(width: 356, height: 372)
+        }
+    }
+}
+
 public struct CalendarSourceInfo: Sendable, Equatable, Identifiable {
     public let id: String
     public let title: String
@@ -146,6 +269,7 @@ public struct CalendarSourceInfo: Sendable, Equatable, Identifiable {
     public let color: RGBColor
     public let isReminderList: Bool
     public let isEditable: Bool
+    public let isHolidayCalendar: Bool
 
     public init(
         id: String,
@@ -153,7 +277,8 @@ public struct CalendarSourceInfo: Sendable, Equatable, Identifiable {
         accountName: String,
         color: RGBColor,
         isReminderList: Bool,
-        isEditable: Bool
+        isEditable: Bool,
+        isHolidayCalendar: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -161,6 +286,7 @@ public struct CalendarSourceInfo: Sendable, Equatable, Identifiable {
         self.color = color
         self.isReminderList = isReminderList
         self.isEditable = isEditable
+        self.isHolidayCalendar = isHolidayCalendar
     }
 }
 
@@ -181,11 +307,15 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
     public let endDate: Date
     public let isAllDay: Bool
     public let isRecurring: Bool
+    public let recurrenceOption: EventRecurrenceRuleOption
+    public let recurrenceEndDate: Date?
     public let location: String?
     public let notes: String?
     public let url: URL?
     public let meeting: DetectedMeeting?
     public let alertMinutesBefore: Int?
+    public let attendees: [EventAttendeeInfo]
+    public let isHolidayEvent: Bool
 
     public init(
         id: String,
@@ -199,11 +329,15 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
         endDate: Date,
         isAllDay: Bool,
         isRecurring: Bool,
+        recurrenceOption: EventRecurrenceRuleOption = .none,
+        recurrenceEndDate: Date? = nil,
         location: String?,
         notes: String?,
         url: URL?,
         meeting: DetectedMeeting?,
-        alertMinutesBefore: Int?
+        alertMinutesBefore: Int?,
+        attendees: [EventAttendeeInfo] = [],
+        isHolidayEvent: Bool = false
     ) {
         self.id = id
         self.entityIdentifier = entityIdentifier
@@ -216,11 +350,15 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
         self.endDate = endDate
         self.isAllDay = isAllDay
         self.isRecurring = isRecurring
+        self.recurrenceOption = recurrenceOption
+        self.recurrenceEndDate = recurrenceEndDate
         self.location = location
         self.notes = notes
         self.url = url
         self.meeting = meeting
         self.alertMinutesBefore = alertMinutesBefore
+        self.attendees = attendees
+        self.isHolidayEvent = isHolidayEvent
     }
 
     public var isReminder: Bool {
@@ -231,10 +369,6 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
     public var isCompletedReminder: Bool {
         if case .reminder(let completed) = kind { return completed }
         return false
-    }
-
-    public var durationText: String {
-        localizedDurationText(in: .zhHans)
     }
 
     public func localizedDurationText(in language: ResolvedLanguage) -> String {
@@ -252,6 +386,58 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
 
     public func minutesUntilStart(from now: Date) -> Int {
         Int(ceil(startDate.timeIntervalSince(now) / 60.0))
+    }
+
+    public static func extractEventDotColors(
+        from items: [AgendaItem],
+        showEventDots: Bool,
+        calendar: Calendar = .current
+    ) -> [Date: [RGBColor]] {
+        guard showEventDots else { return [:] }
+        var map: [Date: [RGBColor]] = [:]
+        map.reserveCapacity(32)
+
+        for item in items where !item.isCompletedReminder {
+            let startDay = calendar.startOfDay(for: item.startDate)
+            let endDay = calendar.startOfDay(for: max(item.endDate.addingTimeInterval(-1), item.startDate))
+            var cursor = startDay
+            var guardCount = 0
+            while cursor <= endDay && guardCount < 45 {
+                var arr = map[cursor] ?? []
+                if arr.count < 3 && !arr.contains(item.color) {
+                    arr.append(item.color)
+                    map[cursor] = arr
+                }
+                guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+                cursor = next
+                guardCount += 1
+            }
+        }
+        return map
+    }
+
+    public static func upcomingWidgetItems(
+        from items: [AgendaItem],
+        referenceNow: Date,
+        calendar: Calendar = .current,
+        limit: Int = 5
+    ) -> [AgendaItem] {
+        let todayStart = calendar.startOfDay(for: referenceNow)
+        let horizon = todayStart.addingTimeInterval(2 * 86_400)
+        let filtered = items
+            .filter { !$0.isCompletedReminder && !$0.isHolidayEvent && $0.endDate > referenceNow && $0.startDate < horizon }
+            .sorted { lhs, rhs in
+                let lhsDay = max(calendar.startOfDay(for: lhs.startDate), todayStart)
+                let rhsDay = max(calendar.startOfDay(for: rhs.startDate), todayStart)
+                if lhsDay != rhsDay {
+                    return lhsDay < rhsDay
+                }
+                if lhs.isAllDay != rhs.isAllDay {
+                    return !lhs.isAllDay
+                }
+                return lhs.startDate < rhs.startDate
+            }
+        return Array(filtered.prefix(limit))
     }
 }
 
@@ -272,6 +458,8 @@ public struct EventDraft: Sendable, Equatable {
     public var endDate: Date
     public var calendarID: String?
     public var alertMinutesBefore: Int?
+    public var recurrenceOption: EventRecurrenceRuleOption
+    public var recurrenceEndDate: Date?
     public var urlString: String
     public var notes: String
 
@@ -287,6 +475,8 @@ public struct EventDraft: Sendable, Equatable {
         endDate: Date = Date().addingTimeInterval(3600),
         calendarID: String? = nil,
         alertMinutesBefore: Int? = 15,
+        recurrenceOption: EventRecurrenceRuleOption = .none,
+        recurrenceEndDate: Date? = nil,
         urlString: String = "",
         notes: String = ""
     ) {
@@ -301,6 +491,8 @@ public struct EventDraft: Sendable, Equatable {
         self.endDate = endDate
         self.calendarID = calendarID
         self.alertMinutesBefore = alertMinutesBefore
+        self.recurrenceOption = recurrenceOption
+        self.recurrenceEndDate = recurrenceEndDate
         self.urlString = urlString
         self.notes = notes
     }

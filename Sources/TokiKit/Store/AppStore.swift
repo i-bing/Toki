@@ -17,7 +17,15 @@ public final class AppStore {
     public let almanac: AlmanacEngine
     public let eventService: EventKitService
 
-    public var now: Date = Date()
+    public var now: Date = Date() {
+        didSet {
+            let bucket = Self.minuteBucket(for: now)
+            if bucket != currentMinute {
+                currentMinute = bucket
+            }
+        }
+    }
+    public private(set) var currentMinute: Date = AppStore.minuteBucket(for: Date())
     public var displayedMonth: Date {
         didSet {
             if displayedMonth != oldValue {
@@ -54,6 +62,8 @@ public final class AppStore {
     public var calendarSources: [CalendarSourceInfo] = []
     public var windowItems: [AgendaItem] = [] {
         didSet {
+            rebuildExternalHolidaysCache()
+            rebuildMonthGridCache()
             rebuildEventDotsCache()
             rebuildAgendaCache()
         }
@@ -63,6 +73,7 @@ public final class AppStore {
     public private(set) var monthCells: [DayAlmanacInfo] = []
     public private(set) var monthWeeks: [[DayAlmanacInfo]] = []
     public private(set) var eventDotColorsByDay: [Date: [RGBColor]] = [:]
+    public private(set) var externalHolidaysByDay: [Date: String] = [:]
     public private(set) var agendaSections: [AgendaDaySection] = []
 
     public var activeDetailItem: AgendaItem? = nil
@@ -131,18 +142,42 @@ public final class AppStore {
     }
 
     public func rebuildAllDerivedCaches() {
+        rebuildExternalHolidaysCache()
         rebuildMonthGridCache()
         rebuildEventDotsCache()
         rebuildAgendaCache()
     }
 
+    private func rebuildExternalHolidaysCache() {
+        let holidayCalIDs = Set(calendarSources.filter(\.isHolidayCalendar).map(\.id))
+        self.externalHolidaysByDay = DayAlmanacInfo.extractExternalHolidays(
+            from: windowItems,
+            holidayCalendarIDs: holidayCalIDs
+        )
+    }
+
     private func rebuildMonthGridCache() {
-        let cells = almanac.monthGrid(
+        let lang = settings.resolvedLanguage
+        let rawCells = almanac.monthGrid(
             for: displayedMonth,
             firstWeekday: settings.firstWeekday,
             showLunar: settings.showLunar,
-            showHolidaysAndTerms: settings.showHolidaysAndSolarTerms
+            showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
+            language: lang
         )
+        let cells: [DayAlmanacInfo]
+        if settings.showHolidaysAndSolarTerms && !externalHolidaysByDay.isEmpty {
+            cells = rawCells.map { cell in
+                cell.applyingExternalHoliday(
+                    externalHolidaysByDay[cell.date],
+                    language: lang,
+                    showLunar: settings.showLunar,
+                    showHolidays: settings.showHolidaysAndSolarTerms
+                )
+            }
+        } else {
+            cells = rawCells
+        }
         self.monthCells = cells
         if cells.count == 42 {
             self.monthWeeks = stride(from: 0, to: 42, by: 7).map { Array(cells[$0..<($0 + 7)]) }
@@ -152,31 +187,12 @@ public final class AppStore {
     }
 
     private func rebuildEventDotsCache() {
-        guard settings.showEventDots else {
-            if !eventDotColorsByDay.isEmpty { eventDotColorsByDay = [:] }
-            return
-        }
-        let cal = Calendar.current
-        var map: [Date: [RGBColor]] = [:]
-        map.reserveCapacity(32)
-
-        for item in windowItems where !item.isCompletedReminder {
-            let startDay = cal.startOfDay(for: item.startDate)
-            let endDay = cal.startOfDay(for: max(item.endDate.addingTimeInterval(-1), item.startDate))
-            var cursor = startDay
-            var guardCount = 0
-            while cursor <= endDay && guardCount < 45 {
-                var arr = map[cursor] ?? []
-                if arr.count < 3 && !arr.contains(item.color) {
-                    arr.append(item.color)
-                    map[cursor] = arr
-                }
-                guard let next = cal.date(byAdding: .day, value: 1, to: cursor) else { break }
-                cursor = next
-                guardCount += 1
-            }
-        }
-        self.eventDotColorsByDay = map
+        let updated = AgendaItem.extractEventDotColors(
+            from: windowItems,
+            showEventDots: settings.showEventDots
+        )
+        if updated.isEmpty && eventDotColorsByDay.isEmpty { return }
+        self.eventDotColorsByDay = updated
     }
 
     private func rebuildAgendaCache() {
@@ -205,7 +221,13 @@ public final class AppStore {
                     for: day,
                     isCurrentMonth: true,
                     showLunar: true,
-                    showHolidaysAndTerms: true
+                    showHolidaysAndTerms: true,
+                    language: settings.resolvedLanguage
+                ).applyingExternalHoliday(
+                    externalHolidaysByDay[day],
+                    language: settings.resolvedLanguage,
+                    showLunar: settings.showLunar,
+                    showHolidays: settings.showHolidaysAndSolarTerms
                 )
                 sections.append(AgendaDaySection(dayInfo: info, items: dayItems))
             }
@@ -266,11 +288,18 @@ public final class AppStore {
     }
 
     public var selectedDayAlmanac: DayAlmanacInfo {
-        almanac.dayInfo(
+        let normalized = Calendar.current.startOfDay(for: selectedDate)
+        return almanac.dayInfo(
             for: selectedDate,
             isCurrentMonth: true,
             showLunar: settings.showLunar,
-            showHolidaysAndTerms: settings.showHolidaysAndSolarTerms
+            showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
+            language: settings.resolvedLanguage
+        ).applyingExternalHoliday(
+            externalHolidaysByDay[normalized],
+            language: settings.resolvedLanguage,
+            showLunar: settings.showLunar,
+            showHolidays: settings.showHolidaysAndSolarTerms
         )
     }
 
@@ -378,6 +407,12 @@ public final class AppStore {
         NSWorkspace.shared.open(meeting.url)
     }
 
+    public func openLocationInMaps(_ location: String) {
+        if let url = MeetingLinkDetector.appleMapsURL(for: location) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     public func joinNextUpcomingMeeting() {
         if let meeting = nextJoinableMeetingItem?.meeting {
             joinMeeting(meeting)
@@ -396,7 +431,8 @@ public final class AppStore {
                 startDate: parsed.startDate,
                 endDate: parsed.endDate,
                 calendarID: calID,
-                alertMinutesBefore: 15
+                alertMinutesBefore: 15,
+                recurrenceOption: parsed.recurrenceOption
             )
         } else {
             let cal = Calendar.current
@@ -435,6 +471,8 @@ public final class AppStore {
             endDate: item.endDate,
             calendarID: item.calendarID,
             alertMinutesBefore: item.alertMinutesBefore,
+            recurrenceOption: item.recurrenceOption,
+            recurrenceEndDate: item.recurrenceEndDate,
             urlString: item.url?.absoluteString ?? "",
             notes: item.notes ?? ""
         )
@@ -456,7 +494,8 @@ public final class AppStore {
             startDate: parsed.startDate,
             endDate: parsed.endDate,
             calendarID: calID,
-            alertMinutesBefore: 15
+            alertMinutesBefore: 15,
+            recurrenceOption: parsed.recurrenceOption
         )
 
         do {
@@ -633,20 +672,64 @@ public final class AppStore {
 
         let agendaEnd = cal.date(byAdding: .day, value: max(settings.agendaDaysCount, 7) + 2, to: selectedDate)
             ?? gridEnd
-        let todayStart = cal.startOfDay(for: Date())
+        let displayedStart = min(gridStart, selectedDate)
+        let displayedEnd = max(gridEnd, agendaEnd)
 
-        let fetchStart = min(gridStart, min(selectedDate, todayStart))
-        let fetchEnd = max(gridEnd, max(agendaEnd, todayStart.addingTimeInterval(2 * 86_400)))
+        let todayStart = cal.startOfDay(for: Date())
+        let currentMonthAnchor = Self.firstOfMonth(for: todayStart)
+        let liveStart = min(
+            cal.date(byAdding: .day, value: -7, to: currentMonthAnchor) ?? currentMonthAnchor,
+            todayStart
+        )
+        let liveEnd = max(
+            cal.date(byAdding: .day, value: 42, to: currentMonthAnchor) ?? todayStart.addingTimeInterval(35 * 86_400),
+            todayStart.addingTimeInterval(7 * 86_400)
+        )
+
         let hiddenIDs = settings.hiddenCalendarIDs
         let includeRem = settings.includeReminders
 
-        let items = await eventService.fetchAgendaItems(
-            from: fetchStart,
-            to: fetchEnd,
-            hiddenCalendarIDs: hiddenIDs,
-            includeReminders: includeRem,
-            language: lang
-        )
+        let mergedStart = min(displayedStart, liveStart)
+        let mergedEnd = max(displayedEnd, liveEnd)
+        let items: [AgendaItem]
+
+        // Merge into 1 query when within 180 days; split into 2 bounded queries on multi-year jumps (e.g. 2015) to avoid EventKit's 4-year truncation
+        if mergedEnd.timeIntervalSince(mergedStart) <= 180 * 86_400 {
+            items = await eventService.fetchAgendaItems(
+                from: mergedStart,
+                to: mergedEnd,
+                hiddenCalendarIDs: hiddenIDs,
+                includeReminders: includeRem,
+                language: lang
+            )
+        } else {
+            async let displayedBatch = eventService.fetchAgendaItems(
+                from: displayedStart,
+                to: displayedEnd,
+                hiddenCalendarIDs: hiddenIDs,
+                includeReminders: includeRem,
+                language: lang
+            )
+            async let liveBatch = eventService.fetchAgendaItems(
+                from: liveStart,
+                to: liveEnd,
+                hiddenCalendarIDs: hiddenIDs,
+                includeReminders: includeRem,
+                language: lang
+            )
+            let (dItems, lItems) = await (displayedBatch, liveBatch)
+            var seen = Set<String>()
+            var combined: [AgendaItem] = []
+            combined.reserveCapacity(dItems.count + lItems.count)
+            for item in dItems + lItems where seen.insert(item.id).inserted {
+                combined.append(item)
+            }
+            items = combined.sorted { lhs, rhs in
+                if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay && !rhs.isAllDay }
+                if lhs.startDate != rhs.startDate { return lhs.startDate < rhs.startDate }
+                return lhs.title < rhs.title
+            }
+        }
 
         // Drop stale out-of-order responses from rapid month flipping
         guard gen == self.reloadGeneration else { return }
@@ -723,8 +806,8 @@ public final class AppStore {
             return max(1.005 - frac, 0.05)
         }
 
-        // Icon-only mode without next-event ticker only needs to wake at midnight!
-        if !isPopoverShown && settings.menuBarDisplayMode == .iconOnly && !settings.menuBarShowNextEvent {
+        // Icon-only mode without next-event ticker or active desktop widget only needs to wake at midnight!
+        if !isPopoverShown && !settings.showDesktopWidget && settings.menuBarDisplayMode == .iconOnly && !settings.menuBarShowNextEvent {
             let cal = Calendar.current
             if let nextMidnight = cal.nextDate(
                 after: current,
@@ -748,6 +831,11 @@ public final class AppStore {
             if s >= 0 && s < minIdle { minIdle = s }
         }
         return minIdle == .greatestFiniteMagnitude ? 0 : minIdle
+    }
+
+    private static func minuteBucket(for date: Date) -> Date {
+        let ts = floor(date.timeIntervalSince1970 / 60.0) * 60.0
+        return Date(timeIntervalSince1970: ts)
     }
 
     private static func firstOfMonth(for date: Date) -> Date {

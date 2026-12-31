@@ -20,7 +20,7 @@
 ## 주요 기능
 
 - **100% 로컬 양방향 동기화**: macOS 기본 `EventKit`을 통해 iCloud, Google, Outlook/Exchange, Feishu/Lark, CalDAV 일정(`EKEvent`)과 Apple 미리 알림(`EKReminder`)을 별도 로그인이나 원격 추적 없이 로컬에서 직접 동기화합니다.
-- **음력 만세력·24절기·휴일 배지**: 음력 날짜, 천간·지지 띠, Jean Meeus 천문 알고리즘 기반 24절기 및 `2020–2027` 법정 휴일 / 대체 근무일 배지를 내장하며, 설정에서 원클릭 온라인 갱신을 지원합니다.
+- **음력 만세력·24절기·휴일 배지**: 음력 날짜, 천간·지지 띠, Jean Meeus 천문 알고리즘 기반 24절기 및 `2015–2027` 법정 휴일 / 대체 근무일 배지를 내장하며, 설정에서 원클릭 온라인 갱신을 지원합니다.
 - **원클릭 화상 회의 참여**: 일정 장소 및 메모에서 **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark, DingTalk** 링크를 자동 감지하여 즉시 `[참여]` 버튼을 표시합니다(`J` 키로 다음 회의 바로 입장).
 - **자연어 빠른 일정 입력**: `N` 키를 눌러 영어 또는 중국어 자연어로 일정과 할 일을 실시간 토큰 미리보기와 함께 생성할 수 있습니다:
  - `Pickleball with Tom tomorrow from 10 to 12 /sport`

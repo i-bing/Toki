@@ -16,7 +16,8 @@ let package = Package(
     ],
     products: [
         .library(name: "TokiKit", targets: ["TokiKit"]),
-        .executable(name: "Toki", targets: ["Toki"])
+        .executable(name: "Toki", targets: ["Toki"]),
+        .executable(name: "TokiWidgetExtension", targets: ["TokiWidgetExtension"])
     ],
     targets: [
         .target(
@@ -35,6 +36,16 @@ let package = Package(
         .executableTarget(
             name: "Toki",
             dependencies: ["TokiKit"]
+        ),
+        .executableTarget(
+            name: "TokiWidgetExtension",
+            dependencies: ["TokiKit"],
+            linkerSettings: [
+                .linkedFramework("WidgetKit"),
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("EventKit"),
+                .unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])
+            ]
         ),
         .testTarget(
             name: "TokiTests",

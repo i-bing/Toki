@@ -15,6 +15,10 @@ public struct EventEditorWindowView: View {
         self.onClose = onClose
     }
 
+    private var lang: ResolvedLanguage {
+        store.settings.resolvedLanguage
+    }
+
     private var s: L10nStrings {
         store.settings.strings
     }
@@ -132,6 +136,9 @@ public struct EventEditorWindowView: View {
                                     )
                                     draft.startDate = newStart
                                     draft.endDate = newStart.addingTimeInterval(previousDuration)
+                                    if let recEnd = draft.recurrenceEndDate, recEnd < newStart {
+                                        draft.recurrenceEndDate = newStart
+                                    }
                                 }
                             ),
                             displayedComponents: draft.isAllDay ? [.date] : [.date, .hourAndMinute]
@@ -158,6 +165,72 @@ public struct EventEditorWindowView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
+
+                Divider().padding(.leading, 34)
+
+                formRow(icon: "arrow.2.squarepath") {
+                    Text(s.repeatLabel)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Picker("", selection: $draft.recurrenceOption) {
+                        ForEach(EventRecurrenceRuleOption.selectableCases) { opt in
+                            Text(L10n.recurrenceLabel(opt, language: lang)).tag(opt)
+                        }
+                        if draft.recurrenceOption == .customPreserved {
+                            Text(L10n.recurrenceLabel(.customPreserved, language: lang))
+                                .tag(EventRecurrenceRuleOption.customPreserved)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(maxWidth: 165)
+                }
+
+                if draft.recurrenceOption != .none && draft.recurrenceOption != .customPreserved {
+                    Divider().padding(.leading, 34)
+
+                    HStack(spacing: 8) {
+                        Color.clear.frame(width: 18, height: 1)
+                        Toggle(
+                            s.endRepeatLabel,
+                            isOn: Binding(
+                                get: { draft.recurrenceEndDate != nil },
+                                set: { enabled in
+                                    if enabled {
+                                        draft.recurrenceEndDate = Calendar.current.date(
+                                            byAdding: .month,
+                                            value: 1,
+                                            to: draft.startDate
+                                        ) ?? draft.startDate
+                                    } else {
+                                        draft.recurrenceEndDate = nil
+                                    }
+                                }
+                            )
+                        )
+                        .toggleStyle(.checkbox)
+                        .tint(RGBColor.coralAccent.swiftUIColor)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+
+                        Spacer()
+
+                        if draft.recurrenceEndDate != nil {
+                            DatePicker(
+                                "",
+                                selection: Binding(
+                                    get: { draft.recurrenceEndDate ?? draft.startDate },
+                                    set: { draft.recurrenceEndDate = $0 }
+                                ),
+                                in: draft.startDate...,
+                                displayedComponents: [.date]
+                            )
+                            .labelsHidden()
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                }
 
                 Divider().padding(.leading, 34)
 
@@ -300,6 +373,10 @@ public struct EventEditorWindowView: View {
         draft.isAllDay = result.isAllDay
         draft.startDate = result.startDate
         draft.endDate = result.endDate
+        draft.recurrenceOption = result.recurrenceOption
+        if let recEnd = draft.recurrenceEndDate, recEnd < result.startDate {
+            draft.recurrenceEndDate = result.startDate
+        }
         if let matchedCal = result.matchedCalendar {
             draft.calendarID = matchedCal.id
         }

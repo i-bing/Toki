@@ -31,7 +31,7 @@ open /tmp/toki-snapshots
 ## Adding Translations or Holiday Data
 
 - **UI Localization**: Toki supports **12 built-in languages** (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`, `pl`, `pt-BR`, `uk`, `ru`) in [`Sources/TokiKit/Services/L10n.swift`](./Sources/TokiKit/Services/L10n.swift). Add new keys to `L10nStrings` so the compiler verifies all 12 language tables at build time.
-- **Statutory Holiday Data**: Offline holiday/workday schedules follow the [`NateScarlet/holiday-cn`](https://github.com/NateScarlet/holiday-cn) JSON schema under [`Sources/TokiKit/Resources/Holidays/`](./Sources/TokiKit/Resources/Holidays/) (`2020.json`–`2027.json`). Add unit test assertions in [`Tests/TokiTests/TokiTests.swift`](./Tests/TokiTests/TokiTests.swift) when adding a new year.
+- **Statutory Holiday Data**: Offline holiday/workday schedules follow the [`NateScarlet/holiday-cn`](https://github.com/NateScarlet/holiday-cn) JSON schema under [`Sources/TokiKit/Resources/Holidays/`](./Sources/TokiKit/Resources/Holidays/) (`2015.json`–`2027.json`). Add unit test assertions in [`Tests/TokiTests/TokiTests.swift`](./Tests/TokiTests/TokiTests.swift) when adding a new year.
 
 ## Commit & Pull Request Conventions
 

@@ -303,6 +303,17 @@ public struct L10nStrings: Sendable {
     public let checkingForUpdatesButton: String
     public let upToDateStatus: String
     public let downloadUpdateButton: String
+    public let repeatLabel: String
+    public let endRepeatLabel: String
+    public let openInMapsButton: String
+    public let attendeesHeader: String
+    public let unnamedParticipant: String
+    public let organizerBadge: String
+    public let youBadge: String
+    public let groupDesktopWidget: String
+    public let showDesktopWidgetToggle: String
+    public let widgetSizeLabel: String
+    public let widgetDescription: String
 
     // Errors
     public let errCalendarDenied: String
@@ -342,6 +353,10 @@ public enum L10n {
 
     public static func formatShortMonthDay(_ date: Date, language: ResolvedLanguage, timeZone: TimeZone = .current) -> String {
         formatWithCachedTemplate(template: "MMMd", date: date, locale: language.locale, timeZone: timeZone)
+    }
+
+    public static func formatClockWeekdayFull(_ date: Date, locale: Locale, timeZone: TimeZone = .current) -> String {
+        formatWithCachedPattern(pattern: "EEEE", date: date, locale: locale, timeZone: timeZone)
     }
 
     public static func formatClockTime(
@@ -526,18 +541,18 @@ public enum L10n {
 
     public static func formatHolidaySyncFailure(error: String, language: ResolvedLanguage) -> String {
         switch language {
-        case .zhHans: return "同步失败（离线内置 2020–2027 数据仍正常生效）：\(error)"
-        case .zhHant: return "同步失敗（離線內建 2020–2027 資料仍正常生效）：\(error)"
-        case .ja: return "同期失敗（内蔵 2020–2027 データは引き続き有効）：\(error)"
-        case .ko: return "동기화 실패 (내장된 2020–2027 데이터는 계속 작동): \(error)"
-        case .de: return "Sync fehlgeschlagen (integrierte Daten 2020–2027 bleiben aktiv): \(error)"
-        case .fr: return "Échec de synchronisation (données 2020–2027 intégrées actives) : \(error)"
-        case .es: return "Error al sincronizar (datos 2020–2027 integrados siguen activos): \(error)"
-        case .pl: return "Błąd synchronizacji (wbudowane dane 2020–2027 pozostają aktywne): \(error)"
-        case .ptBR: return "Falha ao sincronizar (dados 2020–2027 incluídos seguem ativos): \(error)"
-        case .uk: return "Помилка оновлення (вбудовані дані 2020–2027 залишаються активними): \(error)"
-        case .ru: return "Ошибка обновления (встроенные данные 2020–2027 остаются активными): \(error)"
-        case .en: return "Sync failed (bundled 2020–2027 offline data remains active): \(error)"
+        case .zhHans: return "同步失败（离线内置 2015–2027 数据仍正常生效）：\(error)"
+        case .zhHant: return "同步失敗（離線內建 2015–2027 資料仍正常生效）：\(error)"
+        case .ja: return "同期失敗（内蔵 2015–2027 データは引き続き有効）：\(error)"
+        case .ko: return "동기화 실패 (내장된 2015–2027 데이터는 계속 작동): \(error)"
+        case .de: return "Sync fehlgeschlagen (integrierte Daten 2015–2027 bleiben aktiv): \(error)"
+        case .fr: return "Échec de synchronisation (données 2015–2027 intégrées actives) : \(error)"
+        case .es: return "Error al sincronizar (datos 2015–2027 integrados siguen activos): \(error)"
+        case .pl: return "Błąd synchronizacji (wbudowane dane 2015–2027 pozostają aktywne): \(error)"
+        case .ptBR: return "Falha ao sincronizar (dados 2015–2027 incluídos seguem ativos): \(error)"
+        case .uk: return "Помилка оновлення (вбудовані дані 2015–2027 залишаються активними): \(error)"
+        case .ru: return "Ошибка обновления (встроенные данные 2015–2027 остаются активными): \(error)"
+        case .en: return "Sync failed (bundled 2015–2027 offline data remains active): \(error)"
         }
     }
 
@@ -572,6 +587,358 @@ public enum L10n {
         case .uk: return "Не вдалося перевірити оновлення: \(error)"
         case .ru: return "Не удалось проверить обновления: \(error)"
         case .en: return "Update check failed: \(error)"
+        }
+    }
+
+    public static func recurrenceLabel(_ option: EventRecurrenceRuleOption, language: ResolvedLanguage) -> String {
+        switch (option, language) {
+        case (.none, .zhHans): return "不重复"
+        case (.daily, .zhHans): return "每天"
+        case (.weekdays, .zhHans): return "每个工作日"
+        case (.weekly, .zhHans): return "每周"
+        case (.biweekly, .zhHans): return "每两周"
+        case (.monthly, .zhHans): return "每月"
+        case (.yearly, .zhHans): return "每年"
+        case (.customPreserved, .zhHans): return "自定义规则"
+
+        case (.none, .zhHant): return "不重複"
+        case (.daily, .zhHant): return "每天"
+        case (.weekdays, .zhHant): return "每個工作日"
+        case (.weekly, .zhHant): return "每週"
+        case (.biweekly, .zhHant): return "每兩週"
+        case (.monthly, .zhHant): return "每月"
+        case (.yearly, .zhHant): return "每年"
+        case (.customPreserved, .zhHant): return "自訂規則"
+
+        case (.none, .ja): return "なし"
+        case (.daily, .ja): return "毎日"
+        case (.weekdays, .ja): return "平日 (月〜金)"
+        case (.weekly, .ja): return "毎週"
+        case (.biweekly, .ja): return "隔週"
+        case (.monthly, .ja): return "毎月"
+        case (.yearly, .ja): return "毎年"
+        case (.customPreserved, .ja): return "カスタム"
+
+        case (.none, .ko): return "안 함"
+        case (.daily, .ko): return "매일"
+        case (.weekdays, .ko): return "평일 (월~금)"
+        case (.weekly, .ko): return "매주"
+        case (.biweekly, .ko): return "격주"
+        case (.monthly, .ko): return "매월"
+        case (.yearly, .ko): return "매년"
+        case (.customPreserved, .ko): return "사용자 지정"
+
+        case (.none, .de): return "Nie"
+        case (.daily, .de): return "Täglich"
+        case (.weekdays, .de): return "Werktags (Mo–Fr)"
+        case (.weekly, .de): return "Wöchentlich"
+        case (.biweekly, .de): return "Alle 2 Wochen"
+        case (.monthly, .de): return "Monatlich"
+        case (.yearly, .de): return "Jährlich"
+        case (.customPreserved, .de): return "Eigene Regel"
+
+        case (.none, .fr): return "Jamais"
+        case (.daily, .fr): return "Tous les jours"
+        case (.weekdays, .fr): return "Jours ouvrés"
+        case (.weekly, .fr): return "Toutes les semaines"
+        case (.biweekly, .fr): return "Toutes les 2 semaines"
+        case (.monthly, .fr): return "Tous les mois"
+        case (.yearly, .fr): return "Tous les ans"
+        case (.customPreserved, .fr): return "Personnalisée"
+
+        case (.none, .es): return "Nunca"
+        case (.daily, .es): return "Cada día"
+        case (.weekdays, .es): return "Días laborables"
+        case (.weekly, .es): return "Cada semana"
+        case (.biweekly, .es): return "Cada 2 semanas"
+        case (.monthly, .es): return "Cada mes"
+        case (.yearly, .es): return "Cada año"
+        case (.customPreserved, .es): return "Personalizada"
+
+        case (.none, .pl): return "Nigdy"
+        case (.daily, .pl): return "Codziennie"
+        case (.weekdays, .pl): return "Dni robocze"
+        case (.weekly, .pl): return "Co tydzień"
+        case (.biweekly, .pl): return "Co 2 tygodnie"
+        case (.monthly, .pl): return "Co miesiąc"
+        case (.yearly, .pl): return "Co rok"
+        case (.customPreserved, .pl): return "Własna"
+
+        case (.none, .ptBR): return "Nunca"
+        case (.daily, .ptBR): return "Todos os dias"
+        case (.weekdays, .ptBR): return "Dias úteis"
+        case (.weekly, .ptBR): return "Toda semana"
+        case (.biweekly, .ptBR): return "A cada 2 semanas"
+        case (.monthly, .ptBR): return "Todo mês"
+        case (.yearly, .ptBR): return "Todo ano"
+        case (.customPreserved, .ptBR): return "Personalizada"
+
+        case (.none, .uk): return "Ніколи"
+        case (.daily, .uk): return "Щодня"
+        case (.weekdays, .uk): return "Будні (Пн–Пт)"
+        case (.weekly, .uk): return "Щотижня"
+        case (.biweekly, .uk): return "Кожні 2 тижні"
+        case (.monthly, .uk): return "Щомісяця"
+        case (.yearly, .uk): return "Щороку"
+        case (.customPreserved, .uk): return "Власне правило"
+
+        case (.none, .ru): return "Никогда"
+        case (.daily, .ru): return "Каждый день"
+        case (.weekdays, .ru): return "По будням"
+        case (.weekly, .ru): return "Каждую неделю"
+        case (.biweekly, .ru): return "Каждые 2 недели"
+        case (.monthly, .ru): return "Каждый месяц"
+        case (.yearly, .ru): return "Каждый год"
+        case (.customPreserved, .ru): return "Особое правило"
+
+        case (.none, .en): return "Never"
+        case (.daily, .en): return "Every Day"
+        case (.weekdays, .en): return "Every Weekday"
+        case (.weekly, .en): return "Every Week"
+        case (.biweekly, .en): return "Every 2 Weeks"
+        case (.monthly, .en): return "Every Month"
+        case (.yearly, .en): return "Every Year"
+        case (.customPreserved, .en): return "Custom"
+        }
+    }
+
+    public static func attendeeStatusLabel(_ status: AttendeeResponseStatus, language: ResolvedLanguage) -> String {
+        switch (status, language) {
+        case (.accepted, .zhHans): return "已接受"
+        case (.tentative, .zhHans): return "可能参加"
+        case (.declined, .zhHans): return "已拒绝"
+        case (.pending, .zhHans): return "待回复"
+
+        case (.accepted, .zhHant): return "已接受"
+        case (.tentative, .zhHant): return "可能參加"
+        case (.declined, .zhHant): return "已拒絕"
+        case (.pending, .zhHant): return "待回覆"
+
+        case (.accepted, .ja): return "承諾"
+        case (.tentative, .ja): return "仮承諾"
+        case (.declined, .ja): return "辞退"
+        case (.pending, .ja): return "未回答"
+
+        case (.accepted, .ko): return "수락함"
+        case (.tentative, .ko): return "미정"
+        case (.declined, .ko): return "거절함"
+        case (.pending, .ko): return "대기 중"
+
+        case (.accepted, .de): return "Zugesagt"
+        case (.tentative, .de): return "Vielleicht"
+        case (.declined, .de): return "Abgesagt"
+        case (.pending, .de): return "Ausstehend"
+
+        case (.accepted, .fr): return "Accepté"
+        case (.tentative, .fr): return "Peut-être"
+        case (.declined, .fr): return "Refusé"
+        case (.pending, .fr): return "En attente"
+
+        case (.accepted, .es): return "Aceptado"
+        case (.tentative, .es): return "Quizás"
+        case (.declined, .es): return "Rechazado"
+        case (.pending, .es): return "Pendiente"
+
+        case (.accepted, .pl): return "Zaakceptowano"
+        case (.tentative, .pl): return "Może"
+        case (.declined, .pl): return "Odrzucono"
+        case (.pending, .pl): return "Oczekuje"
+
+        case (.accepted, .ptBR): return "Aceito"
+        case (.tentative, .ptBR): return "Talvez"
+        case (.declined, .ptBR): return "Recusado"
+        case (.pending, .ptBR): return "Pendente"
+
+        case (.accepted, .uk): return "Прийнято"
+        case (.tentative, .uk): return "Можливо"
+        case (.declined, .uk): return "Відхилено"
+        case (.pending, .uk): return "Очікується"
+
+        case (.accepted, .ru): return "Принято"
+        case (.tentative, .ru): return "Возможно"
+        case (.declined, .ru): return "Отклонено"
+        case (.pending, .ru): return "Ожидание"
+
+        case (.accepted, .en): return "Accepted"
+        case (.tentative, .en): return "Tentative"
+        case (.declined, .en): return "Declined"
+        case (.pending, .en): return "Pending"
+        }
+    }
+
+    public static func widgetSizeName(_ size: TokiWidgetSize, language: ResolvedLanguage) -> String {
+        switch (size, language) {
+        case (.small, .zhHans): return "小号"
+        case (.medium, .zhHans): return "中号"
+        case (.large, .zhHans): return "大号"
+        case (.small, .zhHant): return "小"
+        case (.medium, .zhHant): return "中"
+        case (.large, .zhHant): return "大"
+        case (.small, .ja): return "小"
+        case (.medium, .ja): return "中"
+        case (.large, .ja): return "大"
+        case (.small, .ko): return "소형"
+        case (.medium, .ko): return "중형"
+        case (.large, .ko): return "대형"
+        case (.small, .de): return "Klein"
+        case (.medium, .de): return "Mittel"
+        case (.large, .de): return "Groß"
+        case (.small, .fr): return "Petit"
+        case (.medium, .fr): return "Moyen"
+        case (.large, .fr): return "Grand"
+        case (.small, .es): return "Pequeño"
+        case (.medium, .es): return "Mediano"
+        case (.large, .es): return "Grande"
+        case (.small, .pl): return "Mały"
+        case (.medium, .pl): return "Średni"
+        case (.large, .pl): return "Duży"
+        case (.small, .ptBR): return "Pequeno"
+        case (.medium, .ptBR): return "Médio"
+        case (.large, .ptBR): return "Grande"
+        case (.small, .uk): return "Малий"
+        case (.medium, .uk): return "Середній"
+        case (.large, .uk): return "Великий"
+        case (.small, .ru): return "Малый"
+        case (.medium, .ru): return "Средний"
+        case (.large, .ru): return "Большой"
+        case (.small, .en): return "Small"
+        case (.medium, .en): return "Medium"
+        case (.large, .en): return "Large"
+        }
+    }
+
+    public static func localizedFixedHoliday(monthDay: String, language: ResolvedLanguage) -> String? {
+        switch monthDay {
+        case "01-01":
+            switch language {
+            case .zhHans, .zhHant: return "元旦"
+            case .ja: return "元日"
+            case .ko: return "신정"
+            case .de: return "Neujahr"
+            case .fr: return "Jour de l’An"
+            case .es: return "Año Nuevo"
+            case .pl: return "Nowy Rok"
+            case .ptBR: return "Ano Novo"
+            case .uk: return "Новий рік"
+            case .ru: return "Новый год"
+            case .en: return "New Year"
+            }
+        case "02-14":
+            switch language {
+            case .zhHans: return "情人节"
+            case .zhHant: return "情人節"
+            case .ja: return "バレンタイン"
+            case .ko: return "밸런타인"
+            case .de: return "Valentinstag"
+            case .fr: return "Saint-Valentin"
+            case .es: return "San Valentín"
+            case .pl: return "Walentynki"
+            case .ptBR: return "Dia dos Namorados"
+            case .uk: return "День Валентина"
+            case .ru: return "День Валентина"
+            case .en: return "Valentine’s"
+            }
+        case "03-08":
+            switch language {
+            case .zhHans: return "妇女节"
+            case .zhHant: return "婦女節"
+            default: return nil
+            }
+        case "05-01":
+            switch language {
+            case .zhHans: return "劳动节"
+            case .zhHant: return "勞動節"
+            case .ja: return "メーデー"
+            case .ko: return "근로자의 날"
+            case .de: return "Tag der Arbeit"
+            case .fr: return "Fête du Travail"
+            case .es: return "Día del Trabajo"
+            case .pl: return "Święto Pracy"
+            case .ptBR: return "Dia do Trabalho"
+            case .uk: return "День праці"
+            case .ru: return "Праздник труда"
+            case .en: return "May Day"
+            }
+        case "05-04":
+            switch language {
+            case .zhHans: return "青年节"
+            case .zhHant: return "青年節"
+            default: return nil
+            }
+        case "06-01":
+            switch language {
+            case .zhHans: return "儿童节"
+            case .zhHant: return "兒童節"
+            default: return nil
+            }
+        case "09-10":
+            switch language {
+            case .zhHans: return "教师节"
+            case .zhHant: return "教師節"
+            default: return nil
+            }
+        case "10-01":
+            switch language {
+            case .zhHans: return "国庆节"
+            case .zhHant: return "國慶節"
+            default: return nil
+            }
+        case "10-31":
+            switch language {
+            case .zhHans: return "万圣夜"
+            case .zhHant: return "萬聖夜"
+            case .ja: return "ハロウィン"
+            case .ko: return "할로윈"
+            case .de, .fr, .es, .pl, .ptBR, .en: return "Halloween"
+            case .uk: return "Геловін"
+            case .ru: return "Хэллоуин"
+            }
+        case "12-24":
+            switch language {
+            case .zhHans, .zhHant: return "平安夜"
+            case .ja: return "イブ"
+            case .ko: return "크리스마스 이브"
+            case .de: return "Heiligabend"
+            case .fr: return "Réveillon"
+            case .es: return "Nochebuena"
+            case .pl: return "Wigilia"
+            case .ptBR: return "Véspera Natal"
+            case .uk: return "Святвечір"
+            case .ru: return "Сочельник"
+            case .en: return "Christmas Eve"
+            }
+        case "12-25":
+            switch language {
+            case .zhHans: return "圣诞节"
+            case .zhHant: return "聖誕節"
+            case .ja: return "クリスマス"
+            case .ko: return "크리스마스"
+            case .de: return "Weihnachten"
+            case .fr: return "Noël"
+            case .es: return "Navidad"
+            case .pl: return "Boże Narodzenie"
+            case .ptBR: return "Natal"
+            case .uk: return "Різдво"
+            case .ru: return "Рождество"
+            case .en: return "Christmas"
+            }
+        default:
+            return nil
+        }
+    }
+
+    public static func aboutAuthorLabel(in language: ResolvedLanguage) -> String {
+        switch language {
+        case .zhHans, .zhHant: return "作者：Yun"
+        case .ja: return "作者: Yun"
+        case .ko: return "개발: Yun"
+        case .de: return "Entwickelt von Yun"
+        case .fr: return "Créé par Yun"
+        case .es: return "Creado por Yun"
+        case .pl: return "Autor: Yun"
+        case .ptBR: return "Criado por Yun"
+        case .uk, .ru: return "Автор: Yun"
+        case .en: return "Created by Yun"
         }
     }
 
@@ -837,11 +1204,11 @@ public enum L10n {
         groupLunarAndHolidays: "Lunar Almanac & Statutory Holidays",
         showLunarCalendar: "Show Chinese Lunar Dates",
         showSolarTermsAndHolidays: "Show 24 Solar Terms & Statutory Badges",
-        statutoryDataLabel: "Statutory Holiday Schedule (2020–2027 bundled)",
+        statutoryDataLabel: "Statutory Holiday Schedule (2015–2027 bundled)",
         syncingButton: "Syncing…",
         syncOnlineButton: "Update Online",
         syncInProgressMsg: "Syncing statutory holiday schedule from holiday-cn…",
-        syncUpToDateMsg: "Holiday schedule is up to date (2020–2027 bundled).",
+        syncUpToDateMsg: "Holiday schedule is up to date (2015–2027 bundled).",
         groupAgendaList: "Agenda Timeline",
         showAgendaListToggle: "Show Agenda List (off for compact grid)",
         agendaDaysSpan: "Agenda Lookahead Span",
@@ -891,7 +1258,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "e.g. UTC",
         aboutBuildSubtitle: "Swift 6 Native Build (macOS 15+)",
         aboutPrivacyBullet: "100% local & zero telemetry — two-way sync via native macOS EventKit",
-        aboutAlmanacBullet: "Chinese lunar almanac, Meeus 24 solar terms & 2020–2027 statutory badges",
+        aboutAlmanacBullet: "Chinese lunar almanac, Meeus 24 solar terms & 2015–2027 statutory badges",
         aboutMeetingBullet: "Bilingual quick entry + one-click join for Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "URL automation: open toki://date/2026-12-31 or toki://today",
         aboutCreditsBullet: "Acknowledgments to MacCalendar and holiday-cn open-source projects",
@@ -899,6 +1266,17 @@ public enum L10n {
         checkingForUpdatesButton: "Checking…",
         upToDateStatus: "You’re on the latest version",
         downloadUpdateButton: "Download",
+        repeatLabel: "Repeat",
+        endRepeatLabel: "End Repeat",
+        openInMapsButton: "Maps",
+        attendeesHeader: "Attendees",
+        unnamedParticipant: "Participant",
+        organizerBadge: "Organizer",
+        youBadge: "You",
+        groupDesktopWidget: "Desktop Widget",
+        showDesktopWidgetToggle: "Show Widget on Desktop",
+        widgetSizeLabel: "Widget Size",
+        widgetDescription: "Calendar, lunar almanac, statutory holidays, and upcoming agenda.",
         errCalendarDenied: "Calendar access is not granted. Enable it in System Settings → Privacy & Security → Calendars.",
         errReminderDenied: "Reminders access is not granted. Enable it in System Settings → Privacy & Security → Reminders.",
         errNoWritableCalendar: "No writable calendar or reminder list found.",
@@ -1018,11 +1396,11 @@ public enum L10n {
         groupLunarAndHolidays: "中式农历与法定节假日",
         showLunarCalendar: "显示农历",
         showSolarTermsAndHolidays: "显示二十四节气与法定休/班角标",
-        statutoryDataLabel: "国务院法定放假调休数据（内置 2020–2027）",
+        statutoryDataLabel: "国务院法定放假调休数据（内置 2015–2027）",
         syncingButton: "同步中…",
         syncOnlineButton: "在线更新数据",
         syncInProgressMsg: "正在从 holiday-cn 同步最新国务院放假调休数据…",
-        syncUpToDateMsg: "当前已是最新数据（内置 2020–2027 年）。",
+        syncUpToDateMsg: "当前已是最新数据（内置 2015–2027 年）。",
         groupAgendaList: "议程列表",
         showAgendaListToggle: "显示日程列表（关闭则为紧凑日历模式）",
         agendaDaysSpan: "日程展示天数",
@@ -1072,7 +1450,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "如 UTC",
         aboutBuildSubtitle: "Swift 6 原生构建 (macOS 15+)",
         aboutPrivacyBullet: "纯本地零追踪运行：直接通过系统 EventKit 双向同步所有日历与提醒事项",
-        aboutAlmanacBullet: "内置农历、天干地支生肖、Meeus 天文二十四节气与 2020–2027 法定班休角标",
+        aboutAlmanacBullet: "内置农历、天干地支生肖、Meeus 天文二十四节气与 2015–2027 法定班休角标",
         aboutMeetingBullet: "中英双语自然语言日程速记 + 腾讯会议 / 飞书 / 钉钉 / Zoom / Teams 一键入会",
         aboutURLSchemeBullet: "支持外部自动化跳转：open toki://date/2026-12-31 或 toki://today",
         aboutCreditsBullet: "致敬 MacCalendar 与 holiday-cn 开源项目",
@@ -1080,6 +1458,17 @@ public enum L10n {
         checkingForUpdatesButton: "正在检查…",
         upToDateStatus: "当前已是最新版本",
         downloadUpdateButton: "前往下载",
+        repeatLabel: "重复",
+        endRepeatLabel: "结束重复",
+        openInMapsButton: "地图",
+        attendeesHeader: "参会人",
+        unnamedParticipant: "参会者",
+        organizerBadge: "组织者",
+        youBadge: "我",
+        groupDesktopWidget: "桌面小组件",
+        showDesktopWidgetToggle: "在桌面显示常驻小组件",
+        widgetSizeLabel: "小组件尺寸",
+        widgetDescription: "月历、农历节气、法定节假日与近期日程一览。",
         errCalendarDenied: "尚未获得系统日历读写权限，请在「系统设置 → 隐私与安全性 → 日历」中开启授权。",
         errReminderDenied: "尚未获得提醒事项读写权限，请在「系统设置 → 隐私与安全性 → 提醒事项」中开启授权。",
         errNoWritableCalendar: "未找到可写入的日历或提醒列表。",
@@ -1199,11 +1588,11 @@ public enum L10n {
         groupLunarAndHolidays: "農曆與法定節假日",
         showLunarCalendar: "顯示農曆",
         showSolarTermsAndHolidays: "顯示二十四節氣與法定休/班角標",
-        statutoryDataLabel: "法定放假調休資料（內建 2020–2027）",
+        statutoryDataLabel: "法定放假調休資料（內建 2015–2027）",
         syncingButton: "同步中…",
         syncOnlineButton: "線上更新資料",
         syncInProgressMsg: "正在從 holiday-cn 同步最新放假調休資料…",
-        syncUpToDateMsg: "目前已是最新資料（內建 2020–2027 年）。",
+        syncUpToDateMsg: "目前已是最新資料（內建 2015–2027 年）。",
         groupAgendaList: "行程列表",
         showAgendaListToggle: "顯示行程列表（關閉則為精簡月曆模式）",
         agendaDaysSpan: "行程顯示天數",
@@ -1253,7 +1642,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "如 UTC",
         aboutBuildSubtitle: "Swift 6 原生建置 (macOS 15+)",
         aboutPrivacyBullet: "純本機零追蹤執行：直接透過系統 EventKit 雙向同步所有日曆與提醒事項",
-        aboutAlmanacBullet: "內建農曆、天干地支生肖、Meeus 天文二十四節氣與 2020–2027 法定班休角標",
+        aboutAlmanacBullet: "內建農曆、天干地支生肖、Meeus 天文二十四節氣與 2015–2027 法定班休角標",
         aboutMeetingBullet: "中英雙語自然語言行程速記 + 騰訊會議 / 飛書 / 釘釘 / Zoom / Teams 一鍵入會",
         aboutURLSchemeBullet: "支援外部自動化跳轉：open toki://date/2026-12-31 或 toki://today",
         aboutCreditsBullet: "致敬 MacCalendar 與 holiday-cn 開源專案",
@@ -1261,6 +1650,17 @@ public enum L10n {
         checkingForUpdatesButton: "正在檢查…",
         upToDateStatus: "目前已是最新版本",
         downloadUpdateButton: "前往下載",
+        repeatLabel: "重複",
+        endRepeatLabel: "結束重複",
+        openInMapsButton: "地圖",
+        attendeesHeader: "與會者",
+        unnamedParticipant: "與會者",
+        organizerBadge: "主辦人",
+        youBadge: "我",
+        groupDesktopWidget: "桌面小工具",
+        showDesktopWidgetToggle: "在桌面顯示常駐小工具",
+        widgetSizeLabel: "小工具尺寸",
+        widgetDescription: "月曆、農曆節氣、法定節假日與近期行程一覽。",
         errCalendarDenied: "尚未取得系統日曆讀寫權限，請在「系統設定 → 隱私權與安全性 → 日曆」中開啟授權。",
         errReminderDenied: "尚未取得提醒事項讀寫權限，請在「系統設定 → 隱私權與安全性 → 提醒事項」中開啟授權。",
         errNoWritableCalendar: "找不到可寫入的日曆或提醒事項列表。",
@@ -1380,11 +1780,11 @@ public enum L10n {
         groupLunarAndHolidays: "旧暦・二十四節気・法定休日",
         showLunarCalendar: "旧暦を表示",
         showSolarTermsAndHolidays: "二十四節気と法定休日バッジを表示",
-        statutoryDataLabel: "法定休日スケジュール（2020–2027 同梱）",
+        statutoryDataLabel: "法定休日スケジュール（2015–2027 同梱）",
         syncingButton: "同期中…",
         syncOnlineButton: "オンライン更新",
         syncInProgressMsg: "holiday-cn から最新の休日データを取得中…",
-        syncUpToDateMsg: "最新データです（2020–2027 同梱）。",
+        syncUpToDateMsg: "最新データです（2015–2027 同梱）。",
         groupAgendaList: "予定タイムライン",
         showAgendaListToggle: "予定リストを表示（オフでコンパクト表示）",
         agendaDaysSpan: "予定の表示日数",
@@ -1434,7 +1834,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "例: UTC",
         aboutBuildSubtitle: "Swift 6 ネイティブビルド (macOS 15+)",
         aboutPrivacyBullet: "100% ローカル動作・テレメトリなし：macOS EventKit で双方向同期",
-        aboutAlmanacBullet: "旧暦・干支・Meeus 二十四節気および 2020–2027 休日バッジ内蔵",
+        aboutAlmanacBullet: "旧暦・干支・Meeus 二十四節気および 2015–2027 休日バッジ内蔵",
         aboutMeetingBullet: "自然言語クイック入力 + Zoom / Teams / Meet / Feishu / WeMeet ワンクリック参加",
         aboutURLSchemeBullet: "URL スキーム連携: open toki://date/2026-12-31 または toki://today",
         aboutCreditsBullet: "MacCalendar および holiday-cn オープンソースプロジェクトに感謝",
@@ -1442,6 +1842,17 @@ public enum L10n {
         checkingForUpdatesButton: "確認中…",
         upToDateStatus: "最新バージョンです",
         downloadUpdateButton: "ダウンロード",
+        repeatLabel: "繰り返し",
+        endRepeatLabel: "繰り返し終了",
+        openInMapsButton: "マップ",
+        attendeesHeader: "参加者",
+        unnamedParticipant: "参加者",
+        organizerBadge: "主催者",
+        youBadge: "自分",
+        groupDesktopWidget: "デスクトップウィジェット",
+        showDesktopWidgetToggle: "デスクトップにウィジェットを表示",
+        widgetSizeLabel: "ウィジェットサイズ",
+        widgetDescription: "カレンダー、旧暦・二十四節気、休日、直近の予定を一覧表示。",
         errCalendarDenied: "カレンダーへのアクセス権限がありません。「システム設定 → プライバシーとセキュリティ → カレンダー」で許可してください。",
         errReminderDenied: "リマインダーへのアクセス権限がありません。「システム設定 → プライバシーとセキュリティ → リマインダー」で許可してください。",
         errNoWritableCalendar: "書き込み可能なカレンダーが見つかりません。",
@@ -1561,11 +1972,11 @@ public enum L10n {
         groupLunarAndHolidays: "음력 및 법정 휴일",
         showLunarCalendar: "음력 날짜 표시",
         showSolarTermsAndHolidays: "24절기 및 휴일/대체근무 배지 표시",
-        statutoryDataLabel: "법정 휴일 데이터 (2020–2027 내장)",
+        statutoryDataLabel: "법정 휴일 데이터 (2015–2027 내장)",
         syncingButton: "동기화 중…",
         syncOnlineButton: "온라인 업데이트",
         syncInProgressMsg: "holiday-cn에서 최신 휴일 데이터를 동기화하는 중…",
-        syncUpToDateMsg: "최신 데이터입니다 (2020–2027 내장).",
+        syncUpToDateMsg: "최신 데이터입니다 (2015–2027 내장).",
         groupAgendaList: "일정 목록",
         showAgendaListToggle: "일정 목록 표시 (끄면 컴팩트 달력)",
         agendaDaysSpan: "일정 표시 기간",
@@ -1615,7 +2026,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "예: UTC",
         aboutBuildSubtitle: "Swift 6 네이티브 빌드 (macOS 15+)",
         aboutPrivacyBullet: "100% 로컬 동작 · 추적 없음 — macOS EventKit 양방향 동기화",
-        aboutAlmanacBullet: "음력, 간지·띠, Meeus 24절기 및 2020–2027 휴일 배지 내장",
+        aboutAlmanacBullet: "음력, 간지·띠, Meeus 24절기 및 2015–2027 휴일 배지 내장",
         aboutMeetingBullet: "자연어 빠른 입력 + Zoom / Teams / Meet / Feishu 원클릭 회의 참여",
         aboutURLSchemeBullet: "URL 자동화: open toki://date/2026-12-31 또는 toki://today",
         aboutCreditsBullet: "MacCalendar 및 holiday-cn 오픈소스 프로젝트에 감사드립니다",
@@ -1623,6 +2034,17 @@ public enum L10n {
         checkingForUpdatesButton: "확인 중…",
         upToDateStatus: "최신 버전입니다",
         downloadUpdateButton: "다운로드",
+        repeatLabel: "반복",
+        endRepeatLabel: "반복 종료",
+        openInMapsButton: "지도",
+        attendeesHeader: "참석자",
+        unnamedParticipant: "참석자",
+        organizerBadge: "주최자",
+        youBadge: "나",
+        groupDesktopWidget: "데스크탑 위젯",
+        showDesktopWidgetToggle: "데스크탑에 위젯 고정 표시",
+        widgetSizeLabel: "위젯 크기",
+        widgetDescription: "달력, 음력·24절기, 공휴일 및 다가오는 일정을 한눈에 확인합니다.",
         errCalendarDenied: "캘린더 권한이 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 허용해 주세요.",
         errReminderDenied: "미리 알림 권한이 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 미리 알림에서 허용해 주세요.",
         errNoWritableCalendar: "쓰기 가능한 캘린더를 찾을 수 없습니다.",
@@ -1742,11 +2164,11 @@ public enum L10n {
         groupLunarAndHolidays: "Mondkalender & Feiertage",
         showLunarCalendar: "Chinesischen Mondkalender anzeigen",
         showSolarTermsAndHolidays: "24 Sonnenbegriffe & Feiertags-Badges anzeigen",
-        statutoryDataLabel: "Feiertagsdaten (2020–2027 integriert)",
+        statutoryDataLabel: "Feiertagsdaten (2015–2027 integriert)",
         syncingButton: "Lädt…",
         syncOnlineButton: "Online aktualisieren",
         syncInProgressMsg: "Aktualisiere Feiertagsdaten von holiday-cn…",
-        syncUpToDateMsg: "Feiertagsdaten sind aktuell (2020–2027 integriert).",
+        syncUpToDateMsg: "Feiertagsdaten sind aktuell (2015–2027 integriert).",
         groupAgendaList: "Terminliste",
         showAgendaListToggle: "Terminliste anzeigen",
         agendaDaysSpan: "Vorschauzeitraum",
@@ -1796,7 +2218,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "z. B. UTC",
         aboutBuildSubtitle: "Nativer Swift 6 Build (macOS 15+)",
         aboutPrivacyBullet: "100 % lokal ohne Telemetrie — Zwei-Wege-Sync über macOS EventKit",
-        aboutAlmanacBullet: "Mondkalender, Meeus 24 Sonnenbegriffe & 2020–2027 Feiertags-Badges",
+        aboutAlmanacBullet: "Mondkalender, Meeus 24 Sonnenbegriffe & 2015–2027 Feiertags-Badges",
         aboutMeetingBullet: "Schnelleingabe + 1-Klick-Beitritt für Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "URL-Automation: open toki://date/2026-12-31 oder toki://today",
         aboutCreditsBullet: "Dank an die Open-Source-Projekte MacCalendar und holiday-cn",
@@ -1804,6 +2226,17 @@ public enum L10n {
         checkingForUpdatesButton: "Prüfe…",
         upToDateStatus: "Toki ist auf dem neuesten Stand",
         downloadUpdateButton: "Herunterladen",
+        repeatLabel: "Wiederholen",
+        endRepeatLabel: "Ende",
+        openInMapsButton: "Karten",
+        attendeesHeader: "Teilnehmer",
+        unnamedParticipant: "Teilnehmer",
+        organizerBadge: "Organisator",
+        youBadge: "Ich",
+        groupDesktopWidget: "Schreibtisch-Widget",
+        showDesktopWidgetToggle: "Widget auf dem Schreibtisch anzeigen",
+        widgetSizeLabel: "Widget-Größe",
+        widgetDescription: "Kalender, Mondalmanach, Feiertage und anstehende Termine.",
         errCalendarDenied: "Kein Kalenderzugriff. Bitte unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender aktivieren.",
         errReminderDenied: "Kein Erinnerungszugriff. Bitte unter Systemeinstellungen → Datenschutz & Sicherheit → Erinnerungen aktivieren.",
         errNoWritableCalendar: "Kein beschreibbarer Kalender gefunden.",
@@ -1923,11 +2356,11 @@ public enum L10n {
         groupLunarAndHolidays: "Calendrier lunaire & jours fériés",
         showLunarCalendar: "Afficher le calendrier lunaire chinois",
         showSolarTermsAndHolidays: "Afficher les 24 termes solaires et badges fériés",
-        statutoryDataLabel: "Jours fériés officiels (2020–2027 inclus)",
+        statutoryDataLabel: "Jours fériés officiels (2015–2027 inclus)",
         syncingButton: "Sync…",
         syncOnlineButton: "Mettre à jour",
         syncInProgressMsg: "Synchronisation des jours fériés depuis holiday-cn…",
-        syncUpToDateMsg: "Les données sont à jour (2020–2027 inclus).",
+        syncUpToDateMsg: "Les données sont à jour (2015–2027 inclus).",
         groupAgendaList: "Liste d’agenda",
         showAgendaListToggle: "Afficher la liste d’agenda",
         agendaDaysSpan: "Nombre de jours affichés",
@@ -1977,7 +2410,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "ex. UTC",
         aboutBuildSubtitle: "Build natif Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100 % local sans télémétrie — synchronisation via macOS EventKit",
-        aboutAlmanacBullet: "Calendrier lunaire, 24 termes solaires Meeus & jours fériés 2020–2027",
+        aboutAlmanacBullet: "Calendrier lunaire, 24 termes solaires Meeus & jours fériés 2015–2027",
         aboutMeetingBullet: "Saisie rapide + accès en 1 clic à Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "Automatisation URL : open toki://date/2026-12-31 ou toki://today",
         aboutCreditsBullet: "Remerciements aux projets open source MacCalendar et holiday-cn",
@@ -1985,6 +2418,17 @@ public enum L10n {
         checkingForUpdatesButton: "Vérification…",
         upToDateStatus: "Vous utilisez la dernière version",
         downloadUpdateButton: "Télécharger",
+        repeatLabel: "Récurrence",
+        endRepeatLabel: "Fin de récurrence",
+        openInMapsButton: "Plans",
+        attendeesHeader: "Participants",
+        unnamedParticipant: "Participant",
+        organizerBadge: "Organisateur",
+        youBadge: "Moi",
+        groupDesktopWidget: "Widget sur le bureau",
+        showDesktopWidgetToggle: "Afficher le widget sur le bureau",
+        widgetSizeLabel: "Taille du widget",
+        widgetDescription: "Calendrier, almanach lunaire, jours fériés et prochains événements.",
         errCalendarDenied: "Accès au Calendrier refusé. Activez-le dans Réglages Système → Confidentialité et sécurité → Calendriers.",
         errReminderDenied: "Accès aux Rappels refusé. Activez-le dans Réglages Système → Confidentialité et sécurité → Rappels.",
         errNoWritableCalendar: "Aucun calendrier modifiable trouvé.",
@@ -2104,11 +2548,11 @@ public enum L10n {
         groupLunarAndHolidays: "Calendario lunar y festivos",
         showLunarCalendar: "Mostrar calendario lunar chino",
         showSolarTermsAndHolidays: "Mostrar 24 términos solares y festivos",
-        statutoryDataLabel: "Festivos oficiales (2020–2027 incluidos)",
+        statutoryDataLabel: "Festivos oficiales (2015–2027 incluidos)",
         syncingButton: "Sincronizando…",
         syncOnlineButton: "Actualizar online",
         syncInProgressMsg: "Sincronizando festivos desde holiday-cn…",
-        syncUpToDateMsg: "Datos actualizados (2020–2027 incluidos).",
+        syncUpToDateMsg: "Datos actualizados (2015–2027 incluidos).",
         groupAgendaList: "Lista de agenda",
         showAgendaListToggle: "Mostrar lista de agenda",
         agendaDaysSpan: "Días mostrados",
@@ -2158,7 +2602,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "ej. UTC",
         aboutBuildSubtitle: "Compilación nativa Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100% local sin telemetría — sincronización vía macOS EventKit",
-        aboutAlmanacBullet: "Calendario lunar, 24 términos solares Meeus y festivos 2020–2027",
+        aboutAlmanacBullet: "Calendario lunar, 24 términos solares Meeus y festivos 2015–2027",
         aboutMeetingBullet: "Entrada rápida + unión en 1 clic a Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automatización URL: open toki://date/2026-12-31 o toki://today",
         aboutCreditsBullet: "Agradecimientos a los proyectos open source MacCalendar y holiday-cn",
@@ -2166,6 +2610,17 @@ public enum L10n {
         checkingForUpdatesButton: "Buscando…",
         upToDateStatus: "Estás en la versión más reciente",
         downloadUpdateButton: "Descargar",
+        repeatLabel: "Repetir",
+        endRepeatLabel: "Terminar repetición",
+        openInMapsButton: "Mapas",
+        attendeesHeader: "Asistentes",
+        unnamedParticipant: "Asistente",
+        organizerBadge: "Organizador",
+        youBadge: "Tú",
+        groupDesktopWidget: "Widget de escritorio",
+        showDesktopWidgetToggle: "Mostrar widget en el escritorio",
+        widgetSizeLabel: "Tamaño del widget",
+        widgetDescription: "Calendario, almanaque lunar, festivos y próximos eventos.",
         errCalendarDenied: "Sin acceso a Calendario. Actívalo en Ajustes del Sistema → Privacidad y seguridad → Calendarios.",
         errReminderDenied: "Sin acceso a Recordatorios. Actívalo en Ajustes del Sistema → Privacidad y seguridad → Recordatorios.",
         errNoWritableCalendar: "No se encontró ningún calendario editable.",
@@ -2285,11 +2740,11 @@ public enum L10n {
         groupLunarAndHolidays: "Kalendarz księżycowy i święta",
         showLunarCalendar: "Pokaż chiński kalendarz księżycowy",
         showSolarTermsAndHolidays: "Pokaż 24 okresy słoneczne i oznaczenia świąt",
-        statutoryDataLabel: "Dane o dniach wolnych (2020–2027 wbudowane)",
+        statutoryDataLabel: "Dane o dniach wolnych (2015–2027 wbudowane)",
         syncingButton: "Synchronizacja…",
         syncOnlineButton: "Aktualizuj online",
         syncInProgressMsg: "Pobieranie danych świątecznych z holiday-cn…",
-        syncUpToDateMsg: "Dane są aktualne (2020–2027 wbudowane).",
+        syncUpToDateMsg: "Dane są aktualne (2015–2027 wbudowane).",
         groupAgendaList: "Lista wydarzeń",
         showAgendaListToggle: "Pokaż listę wydarzeń",
         agendaDaysSpan: "Zakres dni",
@@ -2339,7 +2794,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "np. UTC",
         aboutBuildSubtitle: "Natywna kompilacja Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100% lokalnie bez telemetrii — dwukierunkowa synchronizacja przez EventKit",
-        aboutAlmanacBullet: "Kalendarz księżycowy, 24 okresy słoneczne Meeusa i święta 2020–2027",
+        aboutAlmanacBullet: "Kalendarz księżycowy, 24 okresy słoneczne Meeusa i święta 2015–2027",
         aboutMeetingBullet: "Szybki wpis + dołączanie jednym kliknięciem do Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automatyzacja URL: open toki://date/2026-12-31 lub toki://today",
         aboutCreditsBullet: "Podziękowania dla projektów open source MacCalendar oraz holiday-cn",
@@ -2347,6 +2802,17 @@ public enum L10n {
         checkingForUpdatesButton: "Sprawdzanie…",
         upToDateStatus: "Masz najnowszą wersję",
         downloadUpdateButton: "Pobierz",
+        repeatLabel: "Powtarzaj",
+        endRepeatLabel: "Koniec powtarzania",
+        openInMapsButton: "Mapy",
+        attendeesHeader: "Uczestnicy",
+        unnamedParticipant: "Uczestnik",
+        organizerBadge: "Organizator",
+        youBadge: "Ty",
+        groupDesktopWidget: "Widżet na biurku",
+        showDesktopWidgetToggle: "Pokaż widżet na biurku",
+        widgetSizeLabel: "Rozmiar widżetu",
+        widgetDescription: "Kalendarz, almanach księżycowy, święta i nadchodzące wydarzenia.",
         errCalendarDenied: "Brak dostępu do Kalendarza. Włącz go w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze.",
         errReminderDenied: "Brak dostępu do Przypomnień. Włącz go w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia.",
         errNoWritableCalendar: "Nie znaleziono kalendarza z prawem zapisu.",
@@ -2466,11 +2932,11 @@ public enum L10n {
         groupLunarAndHolidays: "Almanaque lunar e feriados",
         showLunarCalendar: "Mostrar calendário lunar chinês",
         showSolarTermsAndHolidays: "Mostrar 24 termos solares e feriados",
-        statutoryDataLabel: "Feriados oficiais (2020–2027 incluídos)",
+        statutoryDataLabel: "Feriados oficiais (2015–2027 incluídos)",
         syncingButton: "Sincronizando…",
         syncOnlineButton: "Atualizar online",
         syncInProgressMsg: "Sincronizando feriados via holiday-cn…",
-        syncUpToDateMsg: "Dados atualizados (2020–2027 incluídos).",
+        syncUpToDateMsg: "Dados atualizados (2015–2027 incluídos).",
         groupAgendaList: "Lista de agenda",
         showAgendaListToggle: "Mostrar lista de agenda",
         agendaDaysSpan: "Período exibido",
@@ -2520,7 +2986,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "ex: UTC",
         aboutBuildSubtitle: "Build nativo Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100% local e sem telemetria — sincronização via macOS EventKit",
-        aboutAlmanacBullet: "Calendário lunar, 24 termos solares Meeus e feriados 2020–2027",
+        aboutAlmanacBullet: "Calendário lunar, 24 termos solares Meeus e feriados 2015–2027",
         aboutMeetingBullet: "Entrada rápida + entrada em 1 clique para Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automação via URL: open toki://date/2026-12-31 ou toki://today",
         aboutCreditsBullet: "Agradecimentos aos projetos open source MacCalendar e holiday-cn",
@@ -2528,6 +2994,17 @@ public enum L10n {
         checkingForUpdatesButton: "Verificando…",
         upToDateStatus: "Você já está na versão mais recente",
         downloadUpdateButton: "Baixar",
+        repeatLabel: "Repetir",
+        endRepeatLabel: "Fim da repetição",
+        openInMapsButton: "Mapas",
+        attendeesHeader: "Participantes",
+        unnamedParticipant: "Participante",
+        organizerBadge: "Organizador",
+        youBadge: "Você",
+        groupDesktopWidget: "Widget na Mesa",
+        showDesktopWidgetToggle: "Mostrar widget na Mesa",
+        widgetSizeLabel: "Tamanho do widget",
+        widgetDescription: "Calendário, almanaque lunar, feriados e próximos compromissos.",
         errCalendarDenied: "Sem acesso ao Calendário. Ative em Ajustes do Sistema → Privacidade e Segurança → Calendários.",
         errReminderDenied: "Sem acesso aos Lembretes. Ative em Ajustes do Sistema → Privacidade e Segurança → Lembretes.",
         errNoWritableCalendar: "Nenhum calendário editável encontrado.",
@@ -2647,11 +3124,11 @@ public enum L10n {
         groupLunarAndHolidays: "Місячний календар і свята",
         showLunarCalendar: "Показувати китайський місячний календар",
         showSolarTermsAndHolidays: "Показувати 24 сонячні сезони та позначки вихідних",
-        statutoryDataLabel: "Графік офіційних свят (2020–2027 вбудовано)",
+        statutoryDataLabel: "Графік офіційних свят (2015–2027 вбудовано)",
         syncingButton: "Оновлення…",
         syncOnlineButton: "Оновити онлайн",
         syncInProgressMsg: "Оновлення даних свят із holiday-cn…",
-        syncUpToDateMsg: "Дані актуальні (2020–2027 вбудовано).",
+        syncUpToDateMsg: "Дані актуальні (2015–2027 вбудовано).",
         groupAgendaList: "Список подій",
         showAgendaListToggle: "Показувати список подій",
         agendaDaysSpan: "Період перегляду",
@@ -2701,7 +3178,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "напр. UTC",
         aboutBuildSubtitle: "Нативна збірка Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100% локально без телеметрії — двостороння синхронізація через EventKit",
-        aboutAlmanacBullet: "Місячний альманах, 24 сонячні сезони Меуса та свята 2020–2027",
+        aboutAlmanacBullet: "Місячний альманах, 24 сонячні сезони Меуса та свята 2015–2027",
         aboutMeetingBullet: "Швидкий ввід + вхід в 1 клік у Zoom, Teams, Meet, Lark і Tencent",
         aboutURLSchemeBullet: "URL-автоматизація: open toki://date/2026-12-31 або toki://today",
         aboutCreditsBullet: "Подяка open-source проєктам MacCalendar та holiday-cn",
@@ -2709,6 +3186,17 @@ public enum L10n {
         checkingForUpdatesButton: "Перевірка…",
         upToDateStatus: "У вас найновіша версія",
         downloadUpdateButton: "Завантажити",
+        repeatLabel: "Повторення",
+        endRepeatLabel: "Кінець повторення",
+        openInMapsButton: "Карти",
+        attendeesHeader: "Учасники",
+        unnamedParticipant: "Учасник",
+        organizerBadge: "Організатор",
+        youBadge: "Ви",
+        groupDesktopWidget: "Віджет на робочому столі",
+        showDesktopWidgetToggle: "Показувати віджет на робочому столі",
+        widgetSizeLabel: "Розмір віджета",
+        widgetDescription: "Календар, місячний альманах, свята та найближчі події.",
         errCalendarDenied: "Немає доступу до Календаря. Увімкніть його в Системних параметрах → Приватність і безпека → Календарі.",
         errReminderDenied: "Немає доступу до Нагадувань. Увімкніть його в Системних параметрах → Приватність і безпека → Нагадування.",
         errNoWritableCalendar: "Не знайдено календаря, доступного для запису.",
@@ -2828,11 +3316,11 @@ public enum L10n {
         groupLunarAndHolidays: "Лунный календарь и праздники",
         showLunarCalendar: "Показывать китайский лунный календарь",
         showSolarTermsAndHolidays: "Показывать 24 солнечных сезона и метки выходных",
-        statutoryDataLabel: "График официальных выходных (2020–2027 встроено)",
+        statutoryDataLabel: "График официальных выходных (2015–2027 встроено)",
         syncingButton: "Обновление…",
         syncOnlineButton: "Обновить онлайн",
         syncInProgressMsg: "Синхронизация данных выходных с holiday-cn…",
-        syncUpToDateMsg: "Данные актуальны (2020–2027 встроено).",
+        syncUpToDateMsg: "Данные актуальны (2015–2027 встроено).",
         groupAgendaList: "Список расписания",
         showAgendaListToggle: "Показывать список событий",
         agendaDaysSpan: "Период отображения",
@@ -2882,7 +3370,7 @@ public enum L10n {
         secondaryTimeZonePlaceholder: "напр. UTC",
         aboutBuildSubtitle: "Нативная сборка Swift 6 (macOS 15+)",
         aboutPrivacyBullet: "100% локально без телеметрии — двусторонняя синхронизация через EventKit",
-        aboutAlmanacBullet: "Лунный календарь, 24 солнечных сезона Меуса и выходные 2020–2027",
+        aboutAlmanacBullet: "Лунный календарь, 24 солнечных сезона Меуса и выходные 2015–2027",
         aboutMeetingBullet: "Быстрый ввод + вход в 1 клик в Zoom, Teams, Meet, Lark и Tencent",
         aboutURLSchemeBullet: "URL-автоматизация: open toki://date/2026-12-31 или toki://today",
         aboutCreditsBullet: "Благодарность open-source проектам MacCalendar и holiday-cn",
@@ -2890,6 +3378,17 @@ public enum L10n {
         checkingForUpdatesButton: "Проверка…",
         upToDateStatus: "У вас установлена последняя версия",
         downloadUpdateButton: "Скачать",
+        repeatLabel: "Повтор",
+        endRepeatLabel: "Конец повтора",
+        openInMapsButton: "Карты",
+        attendeesHeader: "Участники",
+        unnamedParticipant: "Участник",
+        organizerBadge: "Организатор",
+        youBadge: "Вы",
+        groupDesktopWidget: "Виджет на рабочем столе",
+        showDesktopWidgetToggle: "Показывать виджет на рабочем столе",
+        widgetSizeLabel: "Размер виджета",
+        widgetDescription: "Календарь, лунный альманах, праздники и ближайшие события.",
         errCalendarDenied: "Нет доступа к Календарю. Включите его в Системных настройках → Конфиденциальность и безопасность → Календари.",
         errReminderDenied: "Нет доступа к Напоминаниям. Включите его в Системных настройках → Конфиденциальность и безопасность → Напоминания.",
         errNoWritableCalendar: "Не найден календарь, доступный для записи.",

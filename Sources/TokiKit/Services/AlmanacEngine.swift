@@ -25,6 +25,7 @@ public final class AlmanacEngine: @unchecked Sendable {
         let firstWeekday: Int
         let showLunar: Bool
         let showHolidaysAndTerms: Bool
+        let language: ResolvedLanguage
     }
 
     private static let heavenlyStems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
@@ -62,18 +63,6 @@ public final class AlmanacEngine: @unchecked Sendable {
         "12-8": "腊八节"
     ]
 
-    private static let gregorianFestivals: [String: String] = [
-        "01-01": "元旦",
-        "02-14": "情人节",
-        "03-08": "妇女节",
-        "05-01": "劳动节",
-        "05-04": "青年节",
-        "06-01": "儿童节",
-        "09-10": "教师节",
-        "10-01": "国庆节",
-        "12-25": "圣诞节"
-    ]
-
     private let shanghaiTimeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
     private let utcTimeZone = TimeZone(secondsFromGMT: 0)!
 
@@ -91,6 +80,7 @@ public final class AlmanacEngine: @unchecked Sendable {
         firstWeekday: Int = 1, // 1 = Sunday, 2 = Monday, 7 = Saturday
         showLunar: Bool = true,
         showHolidaysAndTerms: Bool = true,
+        language: ResolvedLanguage = .zhHans,
         timeZone: TimeZone = .current
     ) -> [DayAlmanacInfo] {
         var cal = Calendar(identifier: .gregorian)
@@ -106,7 +96,8 @@ public final class AlmanacEngine: @unchecked Sendable {
             month: month,
             firstWeekday: firstWeekday,
             showLunar: showLunar,
-            showHolidaysAndTerms: showHolidaysAndTerms
+            showHolidaysAndTerms: showHolidaysAndTerms,
+            language: language
         )
 
         if timeZone.identifier == TimeZone.current.identifier {
@@ -140,6 +131,7 @@ public final class AlmanacEngine: @unchecked Sendable {
                     isCurrentMonth: isCurrent,
                     showLunar: showLunar,
                     showHolidaysAndTerms: showHolidaysAndTerms,
+                    language: language,
                     timeZone: timeZone
                 )
             )
@@ -162,6 +154,7 @@ public final class AlmanacEngine: @unchecked Sendable {
         isCurrentMonth: Bool = true,
         showLunar: Bool = true,
         showHolidaysAndTerms: Bool = true,
+        language: ResolvedLanguage = .zhHans,
         timeZone: TimeZone = .current
     ) -> DayAlmanacInfo {
         var greg = Calendar(identifier: .gregorian)
@@ -213,25 +206,27 @@ public final class AlmanacEngine: @unchecked Sendable {
 
         let rawSolarTerm = showHolidaysAndTerms ? solarTerm(forYear: gYear, dateKey: dateKey) : nil
         let displaySolarTerm: String? = {
-            guard let term = rawSolarTerm else { return nil }
+            guard language.isChineseFamily || showLunar, let term = rawSolarTerm else { return nil }
             return term == "清明" ? "清明节" : term
         }()
 
-        // Detect traditional lunar festival (including dynamic 除夕 on last day before 正月初一)
+        // Detect traditional lunar festival (in Chinese / Lunar mode) + localized fixed solar holidays
         var festivalName: String? = nil
         if showHolidaysAndTerms {
-            if !isLeap, let directLunarFestival = Self.lunarFestivals["\(lMonth)-\(lDay)"] {
-                festivalName = directLunarFestival
-            } else if lMonth == 12 && (lDay == 29 || lDay == 30),
-                      let nextNoon = greg.date(byAdding: .day, value: 1, to: probeDate) {
-                let nextLunar = chineseCal.dateComponents([.month, .day, .isLeapMonth], from: nextNoon)
-                if nextLunar.month == 1 && nextLunar.day == 1 && !(nextLunar.isLeapMonth ?? false) {
-                    festivalName = "除夕"
+            if language.isChineseFamily || showLunar {
+                if !isLeap, let directLunarFestival = Self.lunarFestivals["\(lMonth)-\(lDay)"] {
+                    festivalName = directLunarFestival
+                } else if lMonth == 12 && (lDay == 29 || lDay == 30),
+                          let nextNoon = greg.date(byAdding: .day, value: 1, to: probeDate) {
+                    let nextLunar = chineseCal.dateComponents([.month, .day, .isLeapMonth], from: nextNoon)
+                    if nextLunar.month == 1 && nextLunar.day == 1 && !(nextLunar.isLeapMonth ?? false) {
+                        festivalName = "除夕"
+                    }
                 }
             }
 
-            if festivalName == nil, let gregFestival = Self.gregorianFestivals[monthDayKey] {
-                festivalName = gregFestival
+            if festivalName == nil {
+                festivalName = L10n.localizedFixedHoliday(monthDay: monthDayKey, language: language)
             }
         }
 

@@ -20,7 +20,7 @@
 ## Fonctionnalités
 
 - **Synchronisation bidirectionnelle 100 % locale** : Se connecte directement à `EventKit` de macOS pour afficher, créer et modifier vos événements (`EKEvent`) et Rappels Apple (`EKReminder`) sur iCloud, Google, Outlook/Exchange, Feishu/Lark et CalDAV — sans compte externe ni télémétrie.
-- **Almanach lunaire, termes solaires et jours fériés** : Calendrier lunaire intégré, cycle sexagésimal et zodiaque, 24 termes solaires calculés via les algorithmes astronomiques de Jean Meeus, ainsi que les badges officiels de congés et jours travaillés pour `2020–2027` (avec synchronisation `holiday-cn` en un clic).
+- **Almanach lunaire, termes solaires et jours fériés** : Calendrier lunaire intégré, cycle sexagésimal et zodiaque, 24 termes solaires calculés via les algorithmes astronomiques de Jean Meeus, ainsi que les badges officiels de congés et jours travaillés pour `2015–2027` (avec synchronisation `holiday-cn` en un clic).
 - **Rejoindre une réunion vidéo en un clic** : Détecte automatiquement les liens **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark et DingTalk** dans le lieu ou les notes et affiche un bouton `[Rejoindre]` immédiat (touche `J` pour la prochaine réunion).
 - **Saisie rapide en langage naturel** : Appuyez sur `N` pour ajouter un événement ou un rappel en anglais ou en chinois avec aperçu instantané des jetons :
  - `Pickleball with Tom tomorrow from 10 to 12 /sport`
