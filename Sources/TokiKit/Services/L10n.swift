@@ -299,6 +299,10 @@ public struct L10nStrings: Sendable {
     public let aboutMeetingBullet: String
     public let aboutURLSchemeBullet: String
     public let aboutCreditsBullet: String
+    public let checkForUpdatesButton: String
+    public let checkingForUpdatesButton: String
+    public let upToDateStatus: String
+    public let downloadUpdateButton: String
 
     // Errors
     public let errCalendarDenied: String
@@ -534,6 +538,40 @@ public enum L10n {
         case .uk: return "Помилка оновлення (вбудовані дані 2020–2027 залишаються активними): \(error)"
         case .ru: return "Ошибка обновления (встроенные данные 2020–2027 остаются активными): \(error)"
         case .en: return "Sync failed (bundled 2020–2027 offline data remains active): \(error)"
+        }
+    }
+
+    public static func formatUpdateAvailable(version: String, language: ResolvedLanguage) -> String {
+        switch language {
+        case .zhHans: return "发现新版本 v\(version)"
+        case .zhHant: return "發現新版本 v\(version)"
+        case .ja: return "新しいバージョン v\(version) が利用可能です"
+        case .ko: return "새 버전 v\(version) 사용 가능"
+        case .de: return "Neue Version v\(version) verfügbar"
+        case .fr: return "Nouvelle version v\(version) disponible"
+        case .es: return "Nueva versión v\(version) disponible"
+        case .pl: return "Dostępna nowa wersja v\(version)"
+        case .ptBR: return "Nova versão v\(version) disponível"
+        case .uk: return "Доступна нова версія v\(version)"
+        case .ru: return "Доступна новая версия v\(version)"
+        case .en: return "New version v\(version) available"
+        }
+    }
+
+    public static func formatUpdateCheckFailed(error: String, language: ResolvedLanguage) -> String {
+        switch language {
+        case .zhHans: return "检查更新失败：\(error)"
+        case .zhHant: return "檢查更新失敗：\(error)"
+        case .ja: return "アップデートの確認に失敗しました：\(error)"
+        case .ko: return "업데이트 확인 실패: \(error)"
+        case .de: return "Update-Prüfung fehlgeschlagen: \(error)"
+        case .fr: return "Échec de la vérification : \(error)"
+        case .es: return "Error al buscar actualizaciones: \(error)"
+        case .pl: return "Nie udało się sprawdzić aktualizacji: \(error)"
+        case .ptBR: return "Falha ao verificar atualizações: \(error)"
+        case .uk: return "Не вдалося перевірити оновлення: \(error)"
+        case .ru: return "Не удалось проверить обновления: \(error)"
+        case .en: return "Update check failed: \(error)"
         }
     }
 
@@ -857,6 +895,10 @@ public enum L10n {
         aboutMeetingBullet: "Bilingual quick entry + one-click join for Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "URL automation: open toki://date/2026-12-31 or toki://today",
         aboutCreditsBullet: "Acknowledgments to MacCalendar and holiday-cn open-source projects",
+        checkForUpdatesButton: "Check for Updates",
+        checkingForUpdatesButton: "Checking…",
+        upToDateStatus: "You’re on the latest version",
+        downloadUpdateButton: "Download",
         errCalendarDenied: "Calendar access is not granted. Enable it in System Settings → Privacy & Security → Calendars.",
         errReminderDenied: "Reminders access is not granted. Enable it in System Settings → Privacy & Security → Reminders.",
         errNoWritableCalendar: "No writable calendar or reminder list found.",
@@ -1034,6 +1076,10 @@ public enum L10n {
         aboutMeetingBullet: "中英双语自然语言日程速记 + 腾讯会议 / 飞书 / 钉钉 / Zoom / Teams 一键入会",
         aboutURLSchemeBullet: "支持外部自动化跳转：open toki://date/2026-12-31 或 toki://today",
         aboutCreditsBullet: "致敬 MacCalendar 与 holiday-cn 开源项目",
+        checkForUpdatesButton: "检查更新",
+        checkingForUpdatesButton: "正在检查…",
+        upToDateStatus: "当前已是最新版本",
+        downloadUpdateButton: "前往下载",
         errCalendarDenied: "尚未获得系统日历读写权限，请在「系统设置 → 隐私与安全性 → 日历」中开启授权。",
         errReminderDenied: "尚未获得提醒事项读写权限，请在「系统设置 → 隐私与安全性 → 提醒事项」中开启授权。",
         errNoWritableCalendar: "未找到可写入的日历或提醒列表。",
@@ -1211,6 +1257,10 @@ public enum L10n {
         aboutMeetingBullet: "中英雙語自然語言行程速記 + 騰訊會議 / 飛書 / 釘釘 / Zoom / Teams 一鍵入會",
         aboutURLSchemeBullet: "支援外部自動化跳轉：open toki://date/2026-12-31 或 toki://today",
         aboutCreditsBullet: "致敬 MacCalendar 與 holiday-cn 開源專案",
+        checkForUpdatesButton: "檢查更新",
+        checkingForUpdatesButton: "正在檢查…",
+        upToDateStatus: "目前已是最新版本",
+        downloadUpdateButton: "前往下載",
         errCalendarDenied: "尚未取得系統日曆讀寫權限，請在「系統設定 → 隱私權與安全性 → 日曆」中開啟授權。",
         errReminderDenied: "尚未取得提醒事項讀寫權限，請在「系統設定 → 隱私權與安全性 → 提醒事項」中開啟授權。",
         errNoWritableCalendar: "找不到可寫入的日曆或提醒事項列表。",
@@ -1388,6 +1438,10 @@ public enum L10n {
         aboutMeetingBullet: "自然言語クイック入力 + Zoom / Teams / Meet / Feishu / WeMeet ワンクリック参加",
         aboutURLSchemeBullet: "URL スキーム連携: open toki://date/2026-12-31 または toki://today",
         aboutCreditsBullet: "MacCalendar および holiday-cn オープンソースプロジェクトに感謝",
+        checkForUpdatesButton: "アップデートを確認",
+        checkingForUpdatesButton: "確認中…",
+        upToDateStatus: "最新バージョンです",
+        downloadUpdateButton: "ダウンロード",
         errCalendarDenied: "カレンダーへのアクセス権限がありません。「システム設定 → プライバシーとセキュリティ → カレンダー」で許可してください。",
         errReminderDenied: "リマインダーへのアクセス権限がありません。「システム設定 → プライバシーとセキュリティ → リマインダー」で許可してください。",
         errNoWritableCalendar: "書き込み可能なカレンダーが見つかりません。",
@@ -1565,6 +1619,10 @@ public enum L10n {
         aboutMeetingBullet: "자연어 빠른 입력 + Zoom / Teams / Meet / Feishu 원클릭 회의 참여",
         aboutURLSchemeBullet: "URL 자동화: open toki://date/2026-12-31 또는 toki://today",
         aboutCreditsBullet: "MacCalendar 및 holiday-cn 오픈소스 프로젝트에 감사드립니다",
+        checkForUpdatesButton: "업데이트 확인",
+        checkingForUpdatesButton: "확인 중…",
+        upToDateStatus: "최신 버전입니다",
+        downloadUpdateButton: "다운로드",
         errCalendarDenied: "캘린더 권한이 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 캘린더에서 허용해 주세요.",
         errReminderDenied: "미리 알림 권한이 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 미리 알림에서 허용해 주세요.",
         errNoWritableCalendar: "쓰기 가능한 캘린더를 찾을 수 없습니다.",
@@ -1742,6 +1800,10 @@ public enum L10n {
         aboutMeetingBullet: "Schnelleingabe + 1-Klick-Beitritt für Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "URL-Automation: open toki://date/2026-12-31 oder toki://today",
         aboutCreditsBullet: "Dank an die Open-Source-Projekte MacCalendar und holiday-cn",
+        checkForUpdatesButton: "Nach Updates suchen",
+        checkingForUpdatesButton: "Prüfe…",
+        upToDateStatus: "Toki ist auf dem neuesten Stand",
+        downloadUpdateButton: "Herunterladen",
         errCalendarDenied: "Kein Kalenderzugriff. Bitte unter Systemeinstellungen → Datenschutz & Sicherheit → Kalender aktivieren.",
         errReminderDenied: "Kein Erinnerungszugriff. Bitte unter Systemeinstellungen → Datenschutz & Sicherheit → Erinnerungen aktivieren.",
         errNoWritableCalendar: "Kein beschreibbarer Kalender gefunden.",
@@ -1919,6 +1981,10 @@ public enum L10n {
         aboutMeetingBullet: "Saisie rapide + accès en 1 clic à Zoom, Teams, Meet, Lark & Tencent",
         aboutURLSchemeBullet: "Automatisation URL : open toki://date/2026-12-31 ou toki://today",
         aboutCreditsBullet: "Remerciements aux projets open source MacCalendar et holiday-cn",
+        checkForUpdatesButton: "Rechercher des mises à jour",
+        checkingForUpdatesButton: "Vérification…",
+        upToDateStatus: "Vous utilisez la dernière version",
+        downloadUpdateButton: "Télécharger",
         errCalendarDenied: "Accès au Calendrier refusé. Activez-le dans Réglages Système → Confidentialité et sécurité → Calendriers.",
         errReminderDenied: "Accès aux Rappels refusé. Activez-le dans Réglages Système → Confidentialité et sécurité → Rappels.",
         errNoWritableCalendar: "Aucun calendrier modifiable trouvé.",
@@ -2096,6 +2162,10 @@ public enum L10n {
         aboutMeetingBullet: "Entrada rápida + unión en 1 clic a Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automatización URL: open toki://date/2026-12-31 o toki://today",
         aboutCreditsBullet: "Agradecimientos a los proyectos open source MacCalendar y holiday-cn",
+        checkForUpdatesButton: "Buscar actualizaciones",
+        checkingForUpdatesButton: "Buscando…",
+        upToDateStatus: "Estás en la versión más reciente",
+        downloadUpdateButton: "Descargar",
         errCalendarDenied: "Sin acceso a Calendario. Actívalo en Ajustes del Sistema → Privacidad y seguridad → Calendarios.",
         errReminderDenied: "Sin acceso a Recordatorios. Actívalo en Ajustes del Sistema → Privacidad y seguridad → Recordatorios.",
         errNoWritableCalendar: "No se encontró ningún calendario editable.",
@@ -2273,6 +2343,10 @@ public enum L10n {
         aboutMeetingBullet: "Szybki wpis + dołączanie jednym kliknięciem do Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automatyzacja URL: open toki://date/2026-12-31 lub toki://today",
         aboutCreditsBullet: "Podziękowania dla projektów open source MacCalendar oraz holiday-cn",
+        checkForUpdatesButton: "Sprawdź aktualizacje",
+        checkingForUpdatesButton: "Sprawdzanie…",
+        upToDateStatus: "Masz najnowszą wersję",
+        downloadUpdateButton: "Pobierz",
         errCalendarDenied: "Brak dostępu do Kalendarza. Włącz go w Ustawieniach systemowych → Prywatność i ochrona → Kalendarze.",
         errReminderDenied: "Brak dostępu do Przypomnień. Włącz go w Ustawieniach systemowych → Prywatność i ochrona → Przypomnienia.",
         errNoWritableCalendar: "Nie znaleziono kalendarza z prawem zapisu.",
@@ -2450,6 +2524,10 @@ public enum L10n {
         aboutMeetingBullet: "Entrada rápida + entrada em 1 clique para Zoom, Teams, Meet, Lark",
         aboutURLSchemeBullet: "Automação via URL: open toki://date/2026-12-31 ou toki://today",
         aboutCreditsBullet: "Agradecimentos aos projetos open source MacCalendar e holiday-cn",
+        checkForUpdatesButton: "Verificar atualizações",
+        checkingForUpdatesButton: "Verificando…",
+        upToDateStatus: "Você já está na versão mais recente",
+        downloadUpdateButton: "Baixar",
         errCalendarDenied: "Sem acesso ao Calendário. Ative em Ajustes do Sistema → Privacidade e Segurança → Calendários.",
         errReminderDenied: "Sem acesso aos Lembretes. Ative em Ajustes do Sistema → Privacidade e Segurança → Lembretes.",
         errNoWritableCalendar: "Nenhum calendário editável encontrado.",
@@ -2627,6 +2705,10 @@ public enum L10n {
         aboutMeetingBullet: "Швидкий ввід + вхід в 1 клік у Zoom, Teams, Meet, Lark і Tencent",
         aboutURLSchemeBullet: "URL-автоматизація: open toki://date/2026-12-31 або toki://today",
         aboutCreditsBullet: "Подяка open-source проєктам MacCalendar та holiday-cn",
+        checkForUpdatesButton: "Перевірити оновлення",
+        checkingForUpdatesButton: "Перевірка…",
+        upToDateStatus: "У вас найновіша версія",
+        downloadUpdateButton: "Завантажити",
         errCalendarDenied: "Немає доступу до Календаря. Увімкніть його в Системних параметрах → Приватність і безпека → Календарі.",
         errReminderDenied: "Немає доступу до Нагадувань. Увімкніть його в Системних параметрах → Приватність і безпека → Нагадування.",
         errNoWritableCalendar: "Не знайдено календаря, доступного для запису.",
@@ -2804,6 +2886,10 @@ public enum L10n {
         aboutMeetingBullet: "Быстрый ввод + вход в 1 клик в Zoom, Teams, Meet, Lark и Tencent",
         aboutURLSchemeBullet: "URL-автоматизация: open toki://date/2026-12-31 или toki://today",
         aboutCreditsBullet: "Благодарность open-source проектам MacCalendar и holiday-cn",
+        checkForUpdatesButton: "Проверить обновления",
+        checkingForUpdatesButton: "Проверка…",
+        upToDateStatus: "У вас установлена последняя версия",
+        downloadUpdateButton: "Скачать",
         errCalendarDenied: "Нет доступа к Календарю. Включите его в Системных настройках → Конфиденциальность и безопасность → Календари.",
         errReminderDenied: "Нет доступа к Напоминаниям. Включите его в Системных настройках → Конфиденциальность и безопасность → Напоминания.",
         errNoWritableCalendar: "Не найден календарь, доступный для записи.",

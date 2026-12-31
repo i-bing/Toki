@@ -330,4 +330,22 @@ struct TokiCoreTests {
         hosting.layoutSubtreeIfNeeded()
         #expect(hosting.fittingSize.width >= 340 && hosting.fittingSize.width <= 380)
     }
+
+    @Test("UpdateChecker: Semantic Version Comparison and Tag Normalization")
+    func verifySemanticVersionComparison() {
+        #expect(UpdateChecker.cleanVersionString("v0.0.2") == "0.0.2")
+        #expect(UpdateChecker.cleanVersionString("V1.2.0") == "1.2.0")
+        #expect(UpdateChecker.isRemoteVersionNewer(remoteTag: "v0.0.3", currentVersion: "0.0.2") == true)
+        #expect(UpdateChecker.isRemoteVersionNewer(remoteTag: "v0.1.0", currentVersion: "0.0.9") == true)
+        #expect(UpdateChecker.isRemoteVersionNewer(remoteTag: "v0.0.2", currentVersion: "0.0.2") == false)
+        #expect(UpdateChecker.isRemoteVersionNewer(remoteTag: "v0.0.1", currentVersion: "0.0.2") == false)
+        #expect(UpdateChecker.isRemoteVersionNewer(remoteTag: "v0.0.3", currentVersion: "0.0.3-beta.1") == true)
+
+        for lang in ResolvedLanguage.allCases {
+            let s = L10n.strings(for: lang)
+            #expect(!s.checkForUpdatesButton.isEmpty)
+            #expect(!s.upToDateStatus.isEmpty)
+            #expect(L10n.formatUpdateAvailable(version: "0.0.3", language: lang).contains("0.0.3"))
+        }
+    }
 }

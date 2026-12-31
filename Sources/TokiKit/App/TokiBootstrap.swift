@@ -101,6 +101,11 @@ public enum TokiBootstrap {
     @MainActor
     public static func run() {
         let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--export-hero-preview"), idx + 1 < args.count {
+            let outFile = args[idx + 1]
+            exportEnglishHeroPreview(to: outFile)
+            return
+        }
         if let idx = args.firstIndex(of: "--export-snapshots"), idx + 1 < args.count {
             let outDir = args[idx + 1]
             exportDevelopmentSnapshots(to: outDir)
@@ -266,5 +271,241 @@ public enum TokiBootstrap {
         if let png = rep.representation(using: .png, properties: [:]) {
             try? png.write(to: fileURL)
         }
+    }
+
+    @MainActor
+    private static func exportEnglishHeroPreview(to outputPath: String) {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+
+        let suiteName = "com.yun.toki.hero.\(UUID().uuidString)"
+        let tempDefaults = UserDefaults(suiteName: suiteName)!
+        defer { tempDefaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(defaults: tempDefaults)
+        settings.appLanguage = .en
+        settings.windowTranslucent = false
+        settings.showPanelHeaderClock = false
+        settings.showLunar = false
+        settings.showHolidaysAndSolarTerms = false
+        settings.weekdaySymbolStyle = .englishShort
+        settings.firstWeekday = 1
+        settings.showAgendaList = true
+        settings.agendaDaysCount = 7
+        settings.showAgendaWeekNumber = true
+
+        let store = AppStore(settings: settings)
+        store.calendarAccess = .authorized
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        let jan1 = cal.date(from: DateComponents(year: 2027, month: 1, day: 1))!
+        let jan4 = cal.date(from: DateComponents(year: 2027, month: 1, day: 4))!
+        store.displayedMonth = jan1
+        store.selectedDate = jan1
+
+        let meetLink = DetectedMeeting(service: .googleMeet, url: URL(string: "https://meet.google.com/abc-defg-hij")!)
+        let zoomLink = DetectedMeeting(service: .zoom, url: URL(string: "https://zoom.us/j/9123456789")!)
+
+        store.windowItems = [
+            AgendaItem(
+                id: "en-1",
+                entityIdentifier: "en-1",
+                kind: .event,
+                title: "Product Architecture Review",
+                calendarID: "c1",
+                calendarTitle: "Work",
+                color: .coralAccent,
+                startDate: jan1.addingTimeInterval(10 * 3600 + 30 * 60),
+                endDate: jan1.addingTimeInterval(11 * 3600 + 30 * 60),
+                isAllDay: false,
+                isRecurring: false,
+                location: "Google Meet",
+                notes: nil,
+                url: meetLink.url,
+                meeting: meetLink,
+                alertMinutesBefore: 15
+            ),
+            AgendaItem(
+                id: "en-2",
+                entityIdentifier: "en-2",
+                kind: .event,
+                title: "Global Infra Sync with Tokyo",
+                calendarID: "c2",
+                calendarTitle: "Engineering",
+                color: .defaultBlue,
+                startDate: jan1.addingTimeInterval(15 * 3600),
+                endDate: jan1.addingTimeInterval(16 * 3600),
+                isAllDay: false,
+                isRecurring: false,
+                location: "Zoom",
+                notes: nil,
+                url: zoomLink.url,
+                meeting: zoomLink,
+                alertMinutesBefore: 10
+            ),
+            AgendaItem(
+                id: "en-3",
+                entityIdentifier: "en-3",
+                kind: .reminder(isCompleted: false),
+                title: "Publish Toki v0.0.2 Release",
+                calendarID: "c3",
+                calendarTitle: "Tasks",
+                color: .holidayGreen,
+                startDate: jan1.addingTimeInterval(17 * 3600),
+                endDate: jan1.addingTimeInterval(17 * 3600 + 1800),
+                isAllDay: false,
+                isRecurring: false,
+                location: nil,
+                notes: nil,
+                url: nil,
+                meeting: nil,
+                alertMinutesBefore: nil
+            ),
+            AgendaItem(
+                id: "en-4",
+                entityIdentifier: "en-4",
+                kind: .event,
+                title: "Q1 Roadmap Kickoff",
+                calendarID: "c4",
+                calendarTitle: "Strategy",
+                color: .workdayAmber,
+                startDate: jan4.addingTimeInterval(9 * 3600 + 30 * 60),
+                endDate: jan4.addingTimeInterval(10 * 3600 + 30 * 60),
+                isAllDay: false,
+                isRecurring: false,
+                location: "Room 4B",
+                notes: nil,
+                url: nil,
+                meeting: nil,
+                alertMinutesBefore: 15
+            )
+        ]
+
+        guard let lightCard = renderRetinaCardCGImage(view: PopoverRootView(store: store), appearance: NSAppearance(named: .aqua)),
+              let darkCard = renderRetinaCardCGImage(view: PopoverRootView(store: store), appearance: NSAppearance(named: .darkAqua)) else {
+            return
+        }
+
+        let pxW = 1744
+        let pxH = 1308
+        guard let canvasRep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: pxW,
+            pixelsHigh: pxH,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return }
+
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: canvasRep)
+        guard let ctx = NSGraphicsContext.current?.cgContext else {
+            NSGraphicsContext.restoreGraphicsState()
+            return
+        }
+
+        let fullRect = CGRect(x: 0, y: 0, width: CGFloat(pxW), height: CGFloat(pxH))
+        let outerPath = CGPath(roundedRect: fullRect, cornerWidth: 44, cornerHeight: 44, transform: nil)
+        ctx.saveGState()
+        ctx.addPath(outerPath)
+        ctx.clip()
+
+        let space = CGColorSpaceCreateDeviceRGB()
+        let bgColors = [
+            CGColor(red: 0.980, green: 0.945, blue: 0.925, alpha: 1.0),
+            CGColor(red: 0.948, green: 0.956, blue: 0.974, alpha: 1.0)
+        ] as CFArray
+        if let grad = CGGradient(colorsSpace: space, colors: bgColors, locations: [0.0, 1.0]) {
+            ctx.drawLinearGradient(
+                grad,
+                start: CGPoint(x: 0, y: CGFloat(pxH)),
+                end: CGPoint(x: CGFloat(pxW), y: 0),
+                options: []
+            )
+        }
+
+        let cardW = CGFloat(lightCard.width)
+        let cardH = CGFloat(lightCard.height)
+        let gap: CGFloat = 92
+        let totalW = cardW * 2 + gap
+        let leftX = round((CGFloat(pxW) - totalW) * 0.5)
+        let rightX = leftX + cardW + gap
+        let cardY = round((CGFloat(pxH) - cardH) * 0.5)
+
+        let leftRect = CGRect(x: leftX, y: cardY, width: cardW, height: cardH)
+        let rightRect = CGRect(x: rightX, y: cardY, width: cardW, height: cardH)
+
+        for (rect, cgImg) in [(leftRect, lightCard), (rightRect, darkCard)] {
+            ctx.saveGState()
+            ctx.setShadow(
+                offset: CGSize(width: 0, height: -16),
+                blur: 44,
+                color: CGColor(red: 0.08, green: 0.10, blue: 0.16, alpha: 0.16)
+            )
+            let shadowPath = CGPath(roundedRect: rect.insetBy(dx: 2, dy: 2), cornerWidth: 28, cornerHeight: 28, transform: nil)
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.01))
+            ctx.addPath(shadowPath)
+            ctx.fillPath()
+            ctx.draw(cgImg, in: rect)
+            ctx.restoreGState()
+        }
+
+        ctx.restoreGState()
+        NSGraphicsContext.restoreGraphicsState()
+
+        let outURL = URL(fileURLWithPath: outputPath)
+        try? FileManager.default.createDirectory(at: outURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let png = canvasRep.representation(using: .png, properties: [:]) {
+            try? png.write(to: outURL, options: .atomic)
+        }
+    }
+
+    @MainActor
+    private static func renderRetinaCardCGImage<V: View>(view: V, appearance: NSAppearance?) -> CGImage? {
+        let hosting = NSHostingView(rootView: view)
+        if let appearance {
+            hosting.appearance = appearance
+        }
+        hosting.layoutSubtreeIfNeeded()
+        var ptSize = hosting.fittingSize
+        if ptSize.width < 50 || ptSize.height < 50 {
+            ptSize = NSSize(width: 346, height: 540)
+        }
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: ptSize),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.appearance = appearance
+        window.contentView = hosting
+        hosting.frame = NSRect(origin: .zero, size: ptSize)
+        hosting.layoutSubtreeIfNeeded()
+
+        let scale: CGFloat = 2.0
+        let pxW = Int(round(ptSize.width * scale))
+        let pxH = Int(round(ptSize.height * scale))
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: pxW,
+            pixelsHigh: pxH,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return nil }
+        rep.size = ptSize
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        return rep.cgImage
     }
 }

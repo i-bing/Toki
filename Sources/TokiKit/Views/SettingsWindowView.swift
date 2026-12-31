@@ -566,10 +566,48 @@ public struct SettingsWindowView: View {
             Text("Toki")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
 
-            let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.1"
+            let appVersion = UpdateChecker.currentAppVersion()
             Text("v\(appVersion) · \(s.aboutBuildSubtitle)")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    Button(store.updateCheckStatus == .checking ? s.checkingForUpdatesButton : s.checkForUpdatesButton) {
+                        Task { await store.checkForUpdates() }
+                    }
+                    .controlSize(.small)
+                    .disabled(store.updateCheckStatus == .checking)
+
+                    if case let .updateAvailable(_, releaseURL) = store.updateCheckStatus {
+                        Button(s.downloadUpdateButton) {
+                            NSWorkspace.shared.open(releaseURL)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(RGBColor.coralAccent.swiftUIColor)
+                        .controlSize(.small)
+                    }
+                }
+
+                switch store.updateCheckStatus {
+                case .idle, .checking:
+                    EmptyView()
+                case .upToDate:
+                    Label(s.upToDateStatus, systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.green)
+                case let .updateAvailable(latestVersion, _):
+                    Text(L10n.formatUpdateAvailable(version: latestVersion, language: lang))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                case let .failed(err):
+                    Text(L10n.formatUpdateCheckFailed(error: err, language: lang))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Label(s.aboutPrivacyBullet, systemImage: "lock.shield")

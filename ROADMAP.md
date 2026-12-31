@@ -25,7 +25,7 @@ This document tracks planned features and architectural milestones for **Toki**,
 - [ ] **One-Click Maps & Location Preview**: Click physical event addresses to open in Apple Maps, with an optional lightweight `MapKit` snapshot preview (torn down immediately on popover close).
 
 ### 4. Open-Source Distribution & Update Checks
-- [ ] **In-App GitHub Release Checker**: Lightweight on-demand "Check for Updates" button in `Settings → About` querying GitHub Releases API (zero background daemon or telemetry).
+- [x] **In-App GitHub Release Checker**: Lightweight on-demand "Check for Updates" button in `Settings → About` querying GitHub Releases API (zero background daemon or telemetry).
 - [x] **Homebrew Tap / Cask**: Install and upgrade directly via `brew install --cask i-bing/tap/toki`.
 
 ### 5. macOS Desktop Widgets (`WidgetKit`)

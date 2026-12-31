@@ -72,6 +72,7 @@ public final class AppStore {
     public var statusBannerMessage: String? = nil
     public var holidaySyncStatusMessage: String? = nil
     public var isSyncingHolidays: Bool = false
+    public var updateCheckStatus: UpdateCheckStatus = .idle
 
     public var activeErrorDisplayMessage: String? {
         if let activeServiceError {
@@ -550,6 +551,12 @@ public final class AppStore {
             holidaySyncStatusMessage = L10n.formatHolidaySyncFailure(error: error.localizedDescription, language: lang)
         }
         isSyncingHolidays = false
+    }
+
+    public func checkForUpdates() async {
+        guard updateCheckStatus != .checking else { return }
+        updateCheckStatus = .checking
+        updateCheckStatus = await UpdateChecker.checkLatestRelease()
     }
 
     public func handleURLScheme(_ url: URL) {
