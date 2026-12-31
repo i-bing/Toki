@@ -5,7 +5,6 @@
 ## Documentation & Entry Points
 
 - [README.md](README.md): Product overview, features, installation, keyboard shortcuts, natural-language syntax, and URL scheme (`toki://`).
-- [ROADMAP.md](ROADMAP.md): Prioritized upcoming milestones (AI Agent approval/completion inbox & Bot schedule hub, global holidays, recurring event authoring, attendee RSVP & maps, and desktop widgets).
 - [AGENTS.md](AGENTS.md): Authoritative AI Agent engineering guide (architecture map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` performance red lines, `--export-snapshots` visual verification, and release rules).
 - [CONTRIBUTING.md](CONTRIBUTING.md): Contributor setup, Conventional Commits standard, localization guide, and GitHub Actions CI/Release workflow.
 

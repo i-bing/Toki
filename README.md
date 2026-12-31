@@ -80,24 +80,12 @@ open dist/Toki.app
 | `J` | One-click join the next upcoming online meeting |
 | `⌘,` | Open 5-tab Preferences window |
 
-## Roadmap
-
-Planned next steps (tracked in **[`ROADMAP.md`](ROADMAP.md)**):
-
-- **AI Agent Attention & Bot Schedule Hub**: Persistent menu-bar approval & completion inbox for multi-agent workflows (**AGY / Antigravity**, **Orca**, **T3 Code**, **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**) with 1-click worktree window jump, statutory-workday-aware Bot schedules on the daily timeline, Meeting-Aware DND, and a built-in `Toki --mcp` server.
-- **Global & Historical Holidays**: Map subscribed macOS regional holiday calendars directly into month-grid subtitles for international locales, add regional holiday presets, and extend historical `holiday-cn` data back to `2015`.
-- **Recurring Event Authoring**: Native `EKRecurrenceRule` picker (`Daily` / `Weekly` / `Monthly` / `Yearly`) in the editor and natural-language quick entry.
-- **Attendees & Location Maps**: Meeting participant RSVP status badges (`EKParticipant`) and one-click Apple Maps launch in event details.
-- **Updates & Homebrew**: On-demand GitHub Releases update check in `Settings → About` and Homebrew Cask distribution.
-- **Desktop Widgets**: Optional `WidgetKit` companion extension for macOS desktop & Notification Center widgets.
-
 ## AI-Assisted Development & Contributing
 
 Toki is structured for seamless human and AI-agent collaboration (Claude Code, Codex, Antigravity, Cursor):
 
 - **[`AGENTS.md`](AGENTS.md)** — Authoritative engineering contract: module map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` resource red lines, `--export-snapshots` visual verification, and Conventional Commits / tag-based GitHub Actions release rules.
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — Local setup, adding translations or `holiday-cn` datasets, and pull request checklist.
-- **[`ROADMAP.md`](ROADMAP.md)** — Prioritized feature roadmap and upcoming milestones.
 - **[`llms.txt`](llms.txt)** — Compact LLM index of documentation and core Swift modules.
 
 ## Support

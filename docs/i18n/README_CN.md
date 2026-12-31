@@ -80,24 +80,12 @@ open dist/Toki.app
 | `J` | 一键加入下一场在线会议 |
 | `⌘,` | 打开 5 标签偏好设置窗口 |
 
-## 开发路线图 (Roadmap)
-
-后续迭代规划（完整清单见 **[`ROADMAP.md`](../../ROADMAP.md)**）：
-
-- **AI Agent 待审批驻留中枢与 Bot 定时任务时间轴**：面向 **AGY (Antigravity)**、**Orca**、**T3 Code**、**Claude Code**、**Codex**、**Gemini CLI**、**Cursor** 等多窗口/多 Worktree 并发工作流，提供菜单栏常驻「待审批 / 已完成」角标与一键跳回对应宿主窗口、支持中国法定调休工作日的 Bot 定时任务时间轴同屏展示、开会期间智能免打扰，以及内置 `Toki --mcp` 与 `toki notify` 接口。
-- **全球节假日展示与更早历史年份**：支持将系统已订阅的各国节假日自动映射至月历格子副标题、支持按国家/地区切换公共假期，并补齐 `2015–2019` 历史法定调休数据。
-- **新建重复日程规则**：在新建/编辑窗口与自然语言速记中支持原生 `EKRecurrenceRule`（每天 / 每周 / 每月 / 每年重复）。
-- **参会人状态与地点地图**：在日程详情卡片展示会议组织者与参会人接受状态（`EKParticipant`），支持线下地址一键跳转 Apple 地图。
-- **检查更新与 Homebrew 分发**：在「关于」页提供轻量的 GitHub Releases 版本更新检测，支持 `brew install --cask`。
-- **macOS 桌面小组件 (`WidgetKit`)**：提供大 / 中 / 小尺寸桌面与通知中心月历及日程组件。
-
 ## AI 协作开发与贡献指南
 
 本仓库内置面向 Claude Code、Codex、Antigravity、Cursor 等 AI 编程代理与开源贡献者的工程规范：
 
 - **[`AGENTS.md`](../../AGENTS.md)** — AI 代理权威开发契约：目录拓扑、CommandLineTools 下 `@LocalState` 约束、`<30 MB` 内存与 `0 IDLEW` 性能红线、`--export-snapshots` 渲染巡检及 GitHub Tag 自动发版规范。
 - **[`CONTRIBUTING.md`](../../CONTRIBUTING.md)** — 本地构建、新增多语言词条与 `holiday-cn` 节假日数据、Conventional Commits 提交规范。
-- **[`ROADMAP.md`](../../ROADMAP.md)** — 后续功能演进路线图。
 - **[`llms.txt`](../../llms.txt)** — 面向大语言模型的紧凑仓库索引。
 
 ## 支持与赞赏
