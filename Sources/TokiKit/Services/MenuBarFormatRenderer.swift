@@ -95,7 +95,8 @@ public enum MenuBarFormatRenderer {
     public static func renderNextEventSuffix(
         items: [AgendaItem],
         now: Date,
-        maxTitleLength: Int = 14
+        maxTitleLength: Int = 14,
+        language: ResolvedLanguage = .zhHans
     ) -> String? {
         // Find ongoing event or next non-all-day event starting within 12 hours
         let candidates = items
@@ -105,14 +106,14 @@ public enum MenuBarFormatRenderer {
         if let ongoing = candidates.first(where: { $0.isOngoing(at: now) }) {
             let remaining = max(Int(ceil(ongoing.endDate.timeIntervalSince(now) / 60.0)), 1)
             let title = truncate(ongoing.title, maxLength: maxTitleLength)
-            return "\(title) · 剩\(humanShortDuration(minutes: remaining))"
+            return L10n.formatNextEventCountdown(title: title, minutes: remaining, isOngoing: true, language: language)
         }
 
         let horizon = now.addingTimeInterval(12 * 3600)
         if let upcoming = candidates.first(where: { $0.startDate > now && $0.startDate <= horizon }) {
             let mins = max(upcoming.minutesUntilStart(from: now), 1)
             let title = truncate(upcoming.title, maxLength: maxTitleLength)
-            return "\(title) · \(humanShortDuration(minutes: mins))后"
+            return L10n.formatNextEventCountdown(title: title, minutes: mins, isOngoing: false, language: language)
         }
 
         return nil
@@ -209,26 +210,27 @@ public enum MenuBarFormatRenderer {
         locale: Locale,
         timeZone: TimeZone
     ) -> String {
-        var tokens: [String] = []
+        var parts: [String] = []
         if config.showDate {
-            tokens.append("M月d日")
+            let datePattern = DateFormatter.dateFormat(fromTemplate: "MMMd", options: 0, locale: locale) ?? "MMM d"
+            parts.append(formatWithDateFormatter(pattern: datePattern, date: now, locale: locale, timeZone: timeZone))
         }
         if config.showWeekday {
-            tokens.append("EEE")
+            parts.append(formatWithDateFormatter(pattern: "EEE", date: now, locale: locale, timeZone: timeZone))
         }
 
-        var timePart = ""
-        if !config.use24Hour && config.showAMPM {
-            timePart += "a"
-        }
-        timePart += config.use24Hour ? "HH:mm" : "h:mm"
-        if config.showSeconds {
-            timePart += ":ss"
-        }
-        tokens.append(timePart)
+        parts.append(
+            L10n.formatClockTime(
+                now,
+                use24Hour: config.use24Hour,
+                showAMPM: config.showAMPM,
+                showSeconds: config.showSeconds,
+                locale: locale,
+                timeZone: timeZone
+            )
+        )
 
-        let pattern = tokens.joined(separator: " ")
-        return formatWithDateFormatter(pattern: pattern, date: now, locale: locale, timeZone: timeZone)
+        return parts.joined(separator: " ")
     }
 
     private static let formatterLock = NSLock()
@@ -259,18 +261,6 @@ public enum MenuBarFormatRenderer {
         let output = formatter.string(from: date)
         formatterLock.unlock()
         return output
-    }
-
-    private static func humanShortDuration(minutes: Int) -> String {
-        if minutes < 60 {
-            return "\(minutes)分钟"
-        }
-        let h = minutes / 60
-        let m = minutes % 60
-        if m == 0 {
-            return "\(h)小时"
-        }
-        return "\(h)小时\(m)分"
     }
 
     private static func truncate(_ text: String, maxLength: Int) -> String {

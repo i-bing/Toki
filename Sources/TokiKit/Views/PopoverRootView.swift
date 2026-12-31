@@ -55,6 +55,10 @@ public struct PopoverRootView: View {
             && Calendar.current.isDate(store.displayedMonth, equalTo: Date(), toGranularity: .month)
     }
 
+    private var s: L10nStrings {
+        store.settings.strings
+    }
+
     public var body: some View {
         FloatingCardSurface(settings: store.settings) {
             VStack(spacing: 0) {
@@ -73,7 +77,7 @@ public struct PopoverRootView: View {
                     quickEntrySection
                 }
 
-                if let banner = store.statusBannerMessage, !banner.isEmpty {
+                if let banner = store.activeErrorDisplayMessage, !banner.isEmpty {
                     errorBanner(banner)
                 }
 
@@ -98,6 +102,7 @@ public struct PopoverRootView: View {
             .frame(width: panelWidth)
             .fixedSize(horizontal: true, vertical: true)
         }
+        .environment(\.locale, store.settings.resolvedLanguage.locale)
         .onChange(of: store.isQuickEntryVisible) { _, visible in
             if visible {
                 isQuickEntryFocused = true
@@ -105,7 +110,7 @@ public struct PopoverRootView: View {
         }
     }
 
-    // MARK: - Month Title & Restrained Controls (Top Calendar 4.5 Layout)
+    // MARK: - Month Title & Restrained Controls
 
     private var monthNavigationBar: some View {
         HStack(spacing: 6) {
@@ -119,6 +124,7 @@ public struct PopoverRootView: View {
                     Text(store.displayedMonthTitle)
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.primary)
+                        .lineLimit(1)
                     Image(systemName: store.isYearMonthJumpVisible ? "chevron.up" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
@@ -127,13 +133,13 @@ public struct PopoverRootView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("点击快速跳转年/月（快捷键 G）")
+            .help(s.jumpYearMonthTooltip)
 
             if !isTodaySelected {
                 Button {
                     store.jumpToToday()
                 } label: {
-                    Text("今")
+                    Text(s.todayShort)
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
                         .padding(.horizontal, 7)
@@ -145,7 +151,7 @@ public struct PopoverRootView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("回到今天（快捷键 Space）")
+                .help(s.backToToday)
             }
 
             if store.isPinned {
@@ -160,51 +166,51 @@ public struct PopoverRootView: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help("已钉在桌面，点击取消（P）")
+                .help(s.pinnedTooltip)
             }
 
             Spacer()
 
             HStack(spacing: 2) {
-                headerIconButton(symbol: "chevron.left", tooltip: "上个月（[）") {
+                headerIconButton(symbol: "chevron.left", tooltip: s.previousMonthTooltip) {
                     store.moveMonth(by: -1)
                 }
 
-                headerIconButton(symbol: "chevron.right", tooltip: "下个月（]）") {
+                headerIconButton(symbol: "chevron.right", tooltip: s.nextMonthTooltip) {
                     store.moveMonth(by: 1)
                 }
 
                 headerIconButton(
                     symbol: "plus",
-                    tooltip: "自然语言快速创建（N）",
+                    tooltip: s.quickCreateTooltip,
                     isActive: store.isQuickEntryVisible
                 ) {
                     store.isQuickEntryVisible.toggle()
                 }
 
                 Menu {
-                    Button("新建日程窗口… (⌘N)") {
+                    Button(s.newEventWindowMenu) {
                         store.openNewEventEditor(prefillFromQuickEntry: true)
                     }
-                    Button(store.isQuickEntryVisible ? "收起自然语言速记栏" : "自然语言快速创建 (N)") {
+                    Button(store.isQuickEntryVisible ? s.collapseQuickEntryMenu : s.expandQuickEntryMenu) {
                         store.isQuickEntryVisible.toggle()
                     }
-                    Button("回到今天 (Space)") {
+                    Button(s.backToToday) {
                         store.jumpToToday()
                     }
                     Divider()
-                    Button(store.settings.showAgendaList ? "隐藏日程列表（纯日历模式）" : "显示日程列表") {
+                    Button(store.settings.showAgendaList ? s.hideAgendaListMenu : s.showAgendaListMenu) {
                         store.settings.showAgendaList.toggle()
                     }
-                    Button(store.isPinned ? "取消钉在桌面 (P)" : "钉在桌面悬浮 (P)") {
+                    Button(store.isPinned ? s.unpinFromDesktopMenu : s.pinToDesktopMenu) {
                         store.togglePinMode()
                     }
                     Divider()
-                    Button("偏好设置… (⌘,)") {
+                    Button(s.preferencesMenu) {
                         store.onOpenSettingsWindow?()
                     }
                     Divider()
-                    Button("退出 Toki") {
+                    Button(s.quitTokiMenu) {
                         NSApplication.shared.terminate(nil)
                     }
                 } label: {
@@ -248,24 +254,25 @@ public struct PopoverRootView: View {
     // MARK: - Quick Year / Month Jump Bar
 
     private var yearMonthJumpBar: some View {
-        HStack(spacing: 8) {
+        let monthNames = localizedMonthNames()
+        return HStack(spacing: 8) {
             Stepper(value: $jumpYear, in: 1970...2100) {
-                Text("\(String(jumpYear))年")
+                Text(String(jumpYear))
                     .font(.system(size: 12.5, weight: .semibold))
                     .monospacedDigit()
             }
 
             Picker("", selection: $jumpMonth) {
                 ForEach(1...12, id: \.self) { m in
-                    Text("\(m)月").tag(m)
+                    Text(monthNames[m - 1]).tag(m)
                 }
             }
             .labelsHidden()
-            .frame(width: 72)
+            .frame(width: 96)
 
             Spacer()
 
-            Button("跳转") {
+            Button(s.jumpButton) {
                 store.jumpToYearMonth(year: jumpYear, month: jumpMonth)
                 store.isYearMonthJumpVisible = false
             }
@@ -276,6 +283,13 @@ public struct PopoverRootView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color.primary.opacity(0.04))
+    }
+
+    private func localizedMonthNames() -> [String] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = store.settings.resolvedLanguage.locale
+        let syms = cal.shortStandaloneMonthSymbols
+        return syms.count == 12 ? syms : (1...12).map { "\($0)" }
     }
 
     // MARK: - Bilingual Natural-Language Quick Entry Bar
@@ -290,7 +304,7 @@ public struct PopoverRootView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
 
-                TextField("如：明天 15:00-16:00 架构评审 /工作 或 !待办", text: $store.quickEntryText)
+                TextField(s.quickEntryPlaceholder, text: $store.quickEntryText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12.5))
                     .focused($isQuickEntryFocused)
@@ -308,10 +322,10 @@ public struct PopoverRootView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("展开完整新建日程窗口")
+                .help(s.openFullEditorTooltip)
 
                 if !trimmed.isEmpty {
-                    Button("创建") {
+                    Button(s.create) {
                         Task { _ = await store.submitQuickEntryDirectly() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -334,11 +348,11 @@ public struct PopoverRootView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 5) {
                         if !preview.cleanTitle.isEmpty {
-                            tokenChip(label: "标题", value: preview.cleanTitle, accent: .primary.opacity(0.75))
+                            tokenChip(label: s.tokenTitle, value: preview.cleanTitle, accent: .primary.opacity(0.75))
                         }
                         ForEach(preview.tokens) { token in
                             tokenChip(
-                                label: token.kind.rawValue,
+                                label: token.kind.localizedLabel(in: s),
                                 value: token.displayValue,
                                 accent: RGBColor.coralAccent.swiftUIColor
                             )
@@ -367,7 +381,13 @@ public struct PopoverRootView: View {
     }
 
     private func errorBanner(_ message: String) -> some View {
-        HStack(spacing: 6) {
+        let tccErr = store.activeServiceError
+        let isPrivacyErr = (tccErr?.isTCCPermissionError == true)
+            || message == s.errCalendarDenied
+            || message == s.errReminderDenied
+        let isRemindersErr = (tccErr?.isRemindersPermissionError == true)
+            || message == s.errReminderDenied
+        return HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(.orange)
@@ -376,15 +396,15 @@ public struct PopoverRootView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(2)
             Spacer()
-            if message.contains("隐私与安全性") {
-                Button("打开设置") {
-                    store.openSystemPrivacySettings(forReminders: message.contains("提醒事项"))
+            if isPrivacyErr {
+                Button(s.openSettingsButton) {
+                    store.openSystemPrivacySettings(forReminders: isRemindersErr)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
             }
             Button {
-                store.statusBannerMessage = nil
+                store.clearErrorBanner()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .bold))
@@ -404,12 +424,12 @@ public struct PopoverRootView: View {
             Image(systemName: "calendar.badge.exclamationmark")
                 .font(.system(size: 13))
                 .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
-            Text("授权系统日历以同步日程与会议")
+            Text(s.authorizeCalendarBanner)
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer()
-            Button(store.calendarAccess == .notDetermined ? "授权日历" : "打开隐私设置") {
+            Button(store.calendarAccess == .notDetermined ? s.authorizeButton : s.openPrivacySettingsButton) {
                 Task { await store.requestCalendarPermissionExplicitly() }
             }
             .buttonStyle(.borderedProminent)
@@ -422,30 +442,39 @@ public struct PopoverRootView: View {
     }
 }
 
-// MARK: - Isolated 1s Clock Leaf View (Prevents 1-Second Re-Layout of Grid & Agenda)
+// MARK: - Isolated 1s Clock Leaf View
 
 private struct HeaderClockStripView: View {
     let store: AppStore
 
     var body: some View {
+        let lang = store.settings.resolvedLanguage
+        let s = store.settings.strings
         let todayAlmanac = store.almanac.dayInfo(for: store.now)
-        let secondaryTZ = formattedSecondaryTimeZone(store.now)
+        let secondaryTZ = formattedSecondaryTimeZone(store.now, locale: lang.locale)
         let hasJoinPill = (store.nextJoinableMeetingItem?.meeting != nil)
 
         HStack(alignment: .center, spacing: 8) {
-            Text(formattedLiveClock(store.now))
+            Text(formattedLiveClock(store.now, locale: lang.locale))
                 .font(.system(size: 19, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.primary)
                 .fixedSize()
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(hasJoinPill && secondaryTZ != nil
-                     ? todayAlmanac.lunarFullText
-                     : "\(todayAlmanac.ganZhiZodiacYear) \(todayAlmanac.lunarFullText)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                if store.settings.showLunar {
+                    Text(hasJoinPill && secondaryTZ != nil
+                         ? todayAlmanac.lunarFullText
+                         : "\(todayAlmanac.ganZhiZodiacYear) \(todayAlmanac.lunarFullText)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                } else {
+                    Text(L10n.formatAgendaSectionDate(store.now, isoWeek: todayAlmanac.isoWeekNumber, showWeek: false, language: lang))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
 
                 if let secondaryTZ {
                     Text(secondaryTZ)
@@ -466,7 +495,7 @@ private struct HeaderClockStripView: View {
                     HStack(spacing: 4) {
                         Image(systemName: meeting.service.symbolName)
                             .font(.system(size: 10, weight: .semibold))
-                        Text("入会")
+                        Text(s.join)
                             .font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundStyle(.white)
@@ -476,7 +505,7 @@ private struct HeaderClockStripView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("一键加入：\(meetingItem.title)（快捷键 J）")
+                .help("\(s.join): \(meetingItem.title) (J)")
             }
         }
         .padding(.horizontal, 16)
@@ -484,25 +513,33 @@ private struct HeaderClockStripView: View {
         .padding(.bottom, 8)
     }
 
-    private func formattedLiveClock(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
-        f.dateFormat = store.settings.menuBarUse24Hour ? "HH:mm:ss" : "a h:mm:ss"
-        return f.string(from: date)
+    private func formattedLiveClock(_ date: Date, locale: Locale) -> String {
+        L10n.formatClockTime(
+            date,
+            use24Hour: store.settings.menuBarUse24Hour,
+            showAMPM: true,
+            showSeconds: true,
+            locale: locale
+        )
     }
 
-    private func formattedSecondaryTimeZone(_ date: Date) -> String? {
+    private func formattedSecondaryTimeZone(_ date: Date, locale: Locale) -> String? {
         let raw = store.settings.secondaryTimeZoneID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty, let tz = MenuBarFormatRenderer.parseTimeZone(raw) else { return nil }
-        let f = DateFormatter()
-        f.timeZone = tz
-        f.dateFormat = "HH:mm"
+        let timeText = L10n.formatClockTime(
+            date,
+            use24Hour: true,
+            showAMPM: false,
+            showSeconds: false,
+            locale: locale,
+            timeZone: tz
+        )
         let shortName = raw.components(separatedBy: "/").last ?? raw
-        return "\(shortName) \(f.string(from: date))"
+        return "\(shortName) \(timeText)"
     }
 }
 
-// MARK: - Trackpad Horizontal Swipe Gesture Detector (Top Calendar v4.1)
+// MARK: - Trackpad Horizontal Swipe Gesture Detector
 
 private struct TrackpadHorizontalSwipeCatcher: NSViewRepresentable {
     let onSwipeMonth: (Int) -> Void

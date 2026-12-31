@@ -12,11 +12,11 @@ public enum AppearanceMode: String, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var label: String {
+    public func label(in strings: L10nStrings) -> String {
         switch self {
-        case .light: return "浅色"
-        case .dark: return "深色"
-        case .system: return "系统"
+        case .light: return strings.themeLight
+        case .dark: return strings.themeDark
+        case .system: return strings.themeSystem
         }
     }
 
@@ -38,14 +38,8 @@ public enum PopoverMaterialOption: String, CaseIterable, Sendable, Identifiable 
 
     public var id: String { rawValue }
 
-    public var label: String {
-        switch self {
-        case .ultraThin: return "Ultra Thin"
-        case .thin: return "Thin"
-        case .regular: return "Regular"
-        case .thick: return "Thick"
-        case .opaque: return "纯色不透明"
-        }
+    public func label(in language: ResolvedLanguage) -> String {
+        L10n.materialName(self, language: language)
     }
 
     public var nsMaterial: NSVisualEffectView.Material {
@@ -69,27 +63,45 @@ public enum PopoverMaterialOption: String, CaseIterable, Sendable, Identifiable 
 }
 
 public enum WeekdaySymbolStyle: String, CaseIterable, Sendable, Identifiable {
-    case zhouChinese // 周日 周一 ...
-    case shortChinese // 日 一 ...
-    case englishShort // Sun Mon ...
+    case zhouChinese   // Localized short (e.g. 周日..周六, Sun..Sat, So..Sa)
+    case shortChinese  // Localized very-short (e.g. 日..六, S..S, 月..日)
+    case englishShort  // Always English Sun..Sat
 
     public var id: String { rawValue }
 
-    public var label: String {
+    public func label(in strings: L10nStrings) -> String {
         switch self {
-        case .zhouChinese: return "周日 / 周一"
-        case .shortChinese: return "日 / 一"
-        case .englishShort: return "Sun / Mon"
+        case .zhouChinese: return strings.weekdayStyleShort
+        case .shortChinese: return strings.weekdayStyleVeryShort
+        case .englishShort: return strings.weekdayStyleEnglish
         }
     }
 
-    public func symbols(firstWeekday: Int) -> [String] {
+    public func symbols(firstWeekday: Int, language: ResolvedLanguage = .zhHans) -> [String] {
         let base: [String]
         switch self {
         case .zhouChinese:
-            base = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+            if language == .zhHans {
+                base = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+            } else if language == .zhHant {
+                base = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"]
+            } else {
+                var cal = Calendar(identifier: .gregorian)
+                cal.locale = language.locale
+                let syms = cal.shortWeekdaySymbols
+                base = syms.count == 7
+                    ? syms.map { $0.replacingOccurrences(of: ".", with: "") }
+                    : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            }
         case .shortChinese:
-            base = ["日", "一", "二", "三", "四", "五", "六"]
+            if language.isChineseFamily {
+                base = ["日", "一", "二", "三", "四", "五", "六"]
+            } else {
+                var cal = Calendar(identifier: .gregorian)
+                cal.locale = language.locale
+                let syms = cal.veryShortWeekdaySymbols
+                base = syms.count == 7 ? syms : ["S", "M", "T", "W", "T", "F", "S"]
+            }
         case .englishShort:
             base = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         }
@@ -105,29 +117,29 @@ public enum MenuBarDisplayMode: String, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var label: String {
+    public func label(in strings: L10nStrings) -> String {
         switch self {
-        case .iconAndClock: return "图标 + 时间"
-        case .iconOnly: return "仅图标"
-        case .clockOnly: return "仅时间文字"
+        case .iconAndClock: return strings.modeIconAndClock
+        case .iconOnly: return strings.modeIconOnly
+        case .clockOnly: return strings.modeClockOnly
         }
     }
 }
 
 public enum MenuBarIconStyle: String, CaseIterable, Sendable, Identifiable {
-    case calendarBoxDate     // [30] classic rounded frame
-    case calendarHeaderDate  // top bar + 30
-    case weekdayStackDate    // 周三 stacked over 30
-    case minimalSymbol       // SF Symbol calendar
+    case calendarBoxDate
+    case calendarHeaderDate
+    case weekdayStackDate
+    case minimalSymbol
 
     public var id: String { rawValue }
 
-    public var label: String {
+    public func label(in strings: L10nStrings) -> String {
         switch self {
-        case .calendarBoxDate: return "数字方框 [30]"
-        case .calendarHeaderDate: return "台历顶栏 [30]"
-        case .weekdayStackDate: return "星期双行 [周/30]"
-        case .minimalSymbol: return "极简日历图标"
+        case .calendarBoxDate: return strings.iconStyleBox
+        case .calendarHeaderDate: return strings.iconStyleHeader
+        case .weekdayStackDate: return strings.iconStyleWeekday
+        case .minimalSymbol: return strings.iconStyleMinimal
         }
     }
 }
@@ -137,7 +149,11 @@ public enum MenuBarIconStyle: String, CaseIterable, Sendable, Identifiable {
 public final class AppSettings {
     private let defaults: UserDefaults
 
-    // MARK: - Tab 1: 通用 (General)
+    // MARK: - Tab 1: General
+    public var appLanguage: AppLanguage {
+        didSet { defaults.set(appLanguage.rawValue, forKey: "appLanguage") }
+    }
+
     public var launchAtLogin: Bool {
         didSet {
             defaults.set(launchAtLogin, forKey: "launchAtLogin")
@@ -169,7 +185,7 @@ public final class AppSettings {
         didSet { defaults.set(popoverMaterial.rawValue, forKey: "popoverMaterial") }
     }
 
-    // MARK: - Tab 2: 日历 (Calendar)
+    // MARK: - Tab 2: Calendar
     public var firstWeekday: Int {
         didSet { defaults.set(firstWeekday, forKey: "firstWeekday") }
     }
@@ -198,7 +214,7 @@ public final class AppSettings {
         didSet { defaults.set(showHolidaysAndSolarTerms, forKey: "showHolidaysAndSolarTerms") }
     }
 
-    // MARK: - Tab 3: 日程 (Schedule)
+    // MARK: - Tab 3: Schedule
     public var showAgendaList: Bool {
         didSet { defaults.set(showAgendaList, forKey: "showAgendaList") }
     }
@@ -227,7 +243,7 @@ public final class AppSettings {
         didSet { defaults.set(Array(hiddenCalendarIDs), forKey: "hiddenCalendarIDs") }
     }
 
-    // MARK: - Tab 4: 菜单栏与时钟 (Menu Bar & Clock)
+    // MARK: - Tab 4: Menu Bar & Clock
     public var menuBarDisplayMode: MenuBarDisplayMode {
         didSet { defaults.set(menuBarDisplayMode.rawValue, forKey: "menuBarDisplayMode") }
     }
@@ -286,6 +302,8 @@ public final class AppSettings {
             defaults.object(forKey: key) == nil ? fallback : defaults.integer(forKey: key)
         }
 
+        self.appLanguage = AppLanguage(rawValue: defaults.string(forKey: "appLanguage") ?? "") ?? .system
+
         let smEnabled = (SMAppService.mainApp.status == .enabled)
         self.launchAtLogin = defaults.object(forKey: "launchAtLogin") == nil ? smEnabled : defaults.bool(forKey: "launchAtLogin")
         self.globalHotKeyEnabled = boolVal("globalHotKeyEnabled", fallback: true)
@@ -314,7 +332,7 @@ public final class AppSettings {
         self.menuBarDisplayMode = MenuBarDisplayMode(rawValue: defaults.string(forKey: "menuBarDisplayMode") ?? "") ?? .iconAndClock
         self.menuBarIconStyle = MenuBarIconStyle(rawValue: defaults.string(forKey: "menuBarIconStyle") ?? "") ?? .calendarBoxDate
         self.useCustomMenuBarFormat = boolVal("useCustomMenuBarFormat", fallback: false)
-        self.customMenuBarFormat = defaults.string(forKey: "customMenuBarFormat") ?? "MM月dd日 EEE HH:mm"
+        self.customMenuBarFormat = defaults.string(forKey: "customMenuBarFormat") ?? "EEE MMM d HH:mm"
         self.menuBarShowWeekday = boolVal("menuBarShowWeekday", fallback: true)
         self.menuBarShowDate = boolVal("menuBarShowDate", fallback: true)
         self.menuBarUse24Hour = boolVal("menuBarUse24Hour", fallback: true)
@@ -323,6 +341,14 @@ public final class AppSettings {
         self.menuBarShowNextEvent = boolVal("menuBarShowNextEvent", fallback: true)
         self.showPanelHeaderClock = boolVal("showPanelHeaderClock", fallback: true)
         self.secondaryTimeZoneID = defaults.string(forKey: "secondaryTimeZoneID") ?? ""
+    }
+
+    public var resolvedLanguage: ResolvedLanguage {
+        appLanguage.resolved
+    }
+
+    public var strings: L10nStrings {
+        L10n.strings(for: resolvedLanguage)
     }
 
     public var clockConfig: MenuBarClockConfig {
@@ -334,7 +360,8 @@ public final class AppSettings {
             use24Hour: menuBarUse24Hour,
             showAMPM: menuBarShowAMPM,
             showSeconds: menuBarShowSeconds,
-            showNextEvent: menuBarShowNextEvent
+            showNextEvent: menuBarShowNextEvent,
+            localeIdentifier: resolvedLanguage.localeIdentifier
         )
     }
 

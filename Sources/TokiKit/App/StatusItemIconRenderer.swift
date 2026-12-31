@@ -3,26 +3,32 @@ import Foundation
 
 @MainActor
 public enum StatusItemIconRenderer {
-    private static let shortWeekdays = ["日", "一", "二", "三", "四", "五", "六"]
+    private static let zhShortWeekdays = ["日", "一", "二", "三", "四", "五", "六"]
 
     private struct CacheKey: Equatable {
         let style: MenuBarIconStyle
         let year: Int
         let month: Int
         let day: Int
+        let language: ResolvedLanguage
     }
 
     private static var lastKey: CacheKey?
     private static var lastImage: NSImage?
 
-    public static func renderIcon(style: MenuBarIconStyle, date: Date) -> NSImage {
+    public static func renderIcon(
+        style: MenuBarIconStyle,
+        date: Date,
+        language: ResolvedLanguage = .zhHans
+    ) -> NSImage {
         let cal = Calendar.current
         let comps = cal.dateComponents([.year, .month, .day, .weekday], from: date)
         let key = CacheKey(
             style: style,
             year: comps.year ?? 2026,
             month: comps.month ?? 1,
-            day: comps.day ?? 1
+            day: comps.day ?? 1,
+            language: language
         )
         if key == lastKey, let cached = lastImage {
             return cached
@@ -31,14 +37,36 @@ public enum StatusItemIconRenderer {
         let rendered = buildIcon(
             style: style,
             dayNumber: key.day,
-            weekdayIdx: min(max((comps.weekday ?? 1) - 1, 0), 6)
+            weekdayIdx: min(max((comps.weekday ?? 1) - 1, 0), 6),
+            language: language
         )
         lastKey = key
         lastImage = rendered
         return rendered
     }
 
-    private static func buildIcon(style: MenuBarIconStyle, dayNumber: Int, weekdayIdx: Int) -> NSImage {
+    private static func localizedCompactWeekday(index: Int, language: ResolvedLanguage) -> String {
+        switch language {
+        case .zhHans:
+            return "周\(zhShortWeekdays[index])"
+        case .zhHant:
+            return "週\(zhShortWeekdays[index])"
+        default:
+            var cal = Calendar(identifier: .gregorian)
+            cal.locale = language.locale
+            let syms = cal.shortWeekdaySymbols
+            guard syms.count == 7 else { return "DAY" }
+            let clean = syms[index].replacingOccurrences(of: ".", with: "").uppercased()
+            return String(clean.prefix(3))
+        }
+    }
+
+    private static func buildIcon(
+        style: MenuBarIconStyle,
+        dayNumber: Int,
+        weekdayIdx: Int,
+        language: ResolvedLanguage
+    ) -> NSImage {
         if style == .minimalSymbol,
            let sym = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Toki") {
             let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
@@ -47,7 +75,7 @@ public enum StatusItemIconRenderer {
             return configured
         }
 
-        let weekdayChar = shortWeekdays[weekdayIdx]
+        let weekdayLabel = localizedCompactWeekday(index: weekdayIdx, language: language)
 
         let size = NSSize(width: 19, height: 16)
         let image = NSImage(size: size, flipped: false) { rect in
@@ -58,7 +86,6 @@ public enum StatusItemIconRenderer {
 
             switch style {
             case .calendarBoxDate:
-                // Top Calendar [12] rounded rectangle outline with crisp day number inside
                 let path = NSBezierPath(roundedRect: insetRect, xRadius: 3.6, yRadius: 3.6)
                 path.lineWidth = 1.35
                 path.stroke()
@@ -70,7 +97,6 @@ public enum StatusItemIconRenderer {
                 )
 
             case .calendarHeaderDate:
-                // Calendar icon with filled top header bar & bindings + day number
                 let boxRect = NSRect(x: insetRect.minX, y: insetRect.minY, width: insetRect.width, height: insetRect.height - 1.0)
                 let path = NSBezierPath(roundedRect: boxRect, xRadius: 3.2, yRadius: 3.2)
                 path.lineWidth = 1.25
@@ -91,13 +117,12 @@ public enum StatusItemIconRenderer {
                 )
 
             case .weekdayStackDate:
-                // Compact stacked weekday + date badge
                 let topRect = NSRect(x: rect.minX, y: rect.midY + 0.5, width: rect.width, height: rect.height * 0.45)
                 let bottomRect = NSRect(x: rect.minX, y: rect.minY - 0.5, width: rect.width, height: rect.height * 0.55)
                 drawCenteredText(
-                    "周\(weekdayChar)",
+                    weekdayLabel,
                     in: topRect,
-                    font: .systemFont(ofSize: 6.8, weight: .bold),
+                    font: .systemFont(ofSize: 6.4, weight: .bold),
                     color: .black
                 )
                 drawCenteredText(

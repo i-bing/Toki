@@ -21,26 +21,36 @@ public enum EventAccessState: Sendable, Equatable {
     }
 }
 
-public enum EventKitServiceError: LocalizedError, Sendable {
+public enum EventKitServiceError: LocalizedError, Sendable, Equatable {
     case calendarPermissionDenied
     case reminderPermissionDenied
     case noWritableCalendarFound
     case itemNotFound
     case emptyTitle
 
-    public var errorDescription: String? {
+    public var isTCCPermissionError: Bool {
+        self == .calendarPermissionDenied || self == .reminderPermissionDenied
+    }
+
+    public var isRemindersPermissionError: Bool {
+        self == .reminderPermissionDenied
+    }
+
+    public func message(in language: ResolvedLanguage) -> String {
+        let s = L10n.strings(for: language)
         switch self {
-        case .calendarPermissionDenied:
-            return "尚未获得系统日历读写权限，请在「系统设置 → 隐私与安全性 → 日历」中开启授权。"
-        case .reminderPermissionDenied:
-            return "尚未获得提醒事项读写权限，请在「系统设置 → 隐私与安全性 → 提醒事项」中开启授权。"
-        case .noWritableCalendarFound:
-            return "未找到可写入的日历或提醒列表。"
-        case .itemNotFound:
-            return "未找到对应的系统日程或提醒事项（可能已被外部删除）。"
-        case .emptyTitle:
-            return "标题不能为空。"
+        case .calendarPermissionDenied: return s.errCalendarDenied
+        case .reminderPermissionDenied: return s.errReminderDenied
+        case .noWritableCalendarFound: return s.errNoWritableCalendar
+        case .itemNotFound: return s.errItemNotFound
+        case .emptyTitle: return s.errEmptyTitle
         }
+    }
+
+    public var errorDescription: String? {
+        let lang = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "appLanguage") ?? "")?.resolved
+            ?? ResolvedLanguage.fromSystem()
+        return message(in: lang)
     }
 }
 
@@ -74,7 +84,9 @@ public final class EventKitService: @unchecked Sendable {
         }
     }
 
-    public func availableCalendars(includeReminders: Bool) -> [CalendarSourceInfo] {
+    public func availableCalendars(includeReminders: Bool, language: ResolvedLanguage = .zhHans) -> [CalendarSourceInfo] {
+        let s = L10n.strings(for: language)
+        let localLabel = L10n.localAccountName(in: language)
         var results: [CalendarSourceInfo] = []
 
         if calendarAccessState == .authorized {
@@ -84,7 +96,7 @@ public final class EventKitService: @unchecked Sendable {
                     CalendarSourceInfo(
                         id: cal.calendarIdentifier,
                         title: cal.title,
-                        accountName: cal.source?.title ?? "本地日历",
+                        accountName: cal.source?.title ?? localLabel,
                         color: Self.extractRGB(from: cal.cgColor),
                         isReminderList: false,
                         isEditable: cal.allowsContentModifications
@@ -100,7 +112,7 @@ public final class EventKitService: @unchecked Sendable {
                     CalendarSourceInfo(
                         id: cal.calendarIdentifier,
                         title: cal.title,
-                        accountName: "\(cal.source?.title ?? "提醒事项") · 待办",
+                        accountName: "\(cal.source?.title ?? s.reminderSegment) · \(s.reminderSegment)",
                         color: Self.extractRGB(from: cal.cgColor),
                         isReminderList: true,
                         isEditable: cal.allowsContentModifications
@@ -134,14 +146,16 @@ public final class EventKitService: @unchecked Sendable {
         from startDate: Date,
         to endDate: Date,
         hiddenCalendarIDs: Set<String>,
-        includeReminders: Bool
+        includeReminders: Bool,
+        language: ResolvedLanguage = .zhHans
     ) async -> [AgendaItem] {
         await Task.detached(priority: .userInitiated) { [self] in
             await self.fetchAgendaItemsOffMain(
                 from: startDate,
                 to: endDate,
                 hiddenCalendarIDs: hiddenCalendarIDs,
-                includeReminders: includeReminders
+                includeReminders: includeReminders,
+                language: language
             )
         }.value
     }
@@ -150,8 +164,10 @@ public final class EventKitService: @unchecked Sendable {
         from startDate: Date,
         to endDate: Date,
         hiddenCalendarIDs: Set<String>,
-        includeReminders: Bool
+        includeReminders: Bool,
+        language: ResolvedLanguage
     ) async -> [AgendaItem] {
+        let s = L10n.strings(for: language)
         var allItems: [AgendaItem] = []
 
         // 1. Fetch EKEvents within [startDate, endDate]
@@ -161,7 +177,7 @@ public final class EventKitService: @unchecked Sendable {
                 let predicate = store.predicateForEvents(withStart: startDate, end: endDate, calendars: visibleCals)
                 let events = store.events(matching: predicate)
                 for ev in events {
-                    allItems.append(Self.mapEvent(ev))
+                    allItems.append(Self.mapEvent(ev, strings: s))
                 }
             }
         }
@@ -172,7 +188,7 @@ public final class EventKitService: @unchecked Sendable {
                 !hiddenCalendarIDs.contains($0.calendarIdentifier)
             }
             if !visibleReminderCals.isEmpty {
-                let reminders = await fetchRemindersAsync(in: visibleReminderCals, start: startDate, end: endDate)
+                let reminders = await fetchRemindersAsync(in: visibleReminderCals, start: startDate, end: endDate, strings: s)
                 allItems.append(contentsOf: reminders)
             }
         }
@@ -191,7 +207,8 @@ public final class EventKitService: @unchecked Sendable {
     private func fetchRemindersAsync(
         in calendars: [EKCalendar],
         start: Date,
-        end: Date
+        end: Date,
+        strings: L10nStrings
     ) async -> [AgendaItem] {
         let incompletePredicate = store.predicateForIncompleteReminders(
             withDueDateStarting: nil,
@@ -212,7 +229,7 @@ public final class EventKitService: @unchecked Sendable {
 
         var mapped: [AgendaItem] = []
         for item in incomplete + completed {
-            guard let mappedItem = Self.mapReminder(item, windowStart: start, windowEnd: end, todayStart: todayStart) else {
+            guard let mappedItem = Self.mapReminder(item, windowStart: start, windowEnd: end, todayStart: todayStart, strings: strings) else {
                 continue
             }
             mapped.append(mappedItem)
@@ -398,7 +415,7 @@ public final class EventKitService: @unchecked Sendable {
 
     // MARK: - Pure Mappers
 
-    private static func mapEvent(_ ev: EKEvent) -> AgendaItem {
+    private static func mapEvent(_ ev: EKEvent, strings: L10nStrings) -> AgendaItem {
         let entityID = ev.eventIdentifier ?? ev.calendarItemIdentifier
         let startTS = Int(ev.startDate.timeIntervalSince1970)
         let uniqueID = "\(entityID)#\(startTS)"
@@ -412,9 +429,9 @@ public final class EventKitService: @unchecked Sendable {
             id: uniqueID,
             entityIdentifier: entityID,
             kind: .event,
-            title: (ev.title?.isEmpty == false) ? ev.title! : "（无标题日程）",
+            title: (ev.title?.isEmpty == false) ? ev.title! : strings.untitledEvent,
             calendarID: ev.calendar?.calendarIdentifier ?? "",
-            calendarTitle: ev.calendar?.title ?? "日历",
+            calendarTitle: ev.calendar?.title ?? strings.tabCalendar,
             color: color,
             startDate: ev.startDate,
             endDate: ev.endDate,
@@ -432,7 +449,8 @@ public final class EventKitService: @unchecked Sendable {
         _ rem: EKReminder,
         windowStart: Date,
         windowEnd: Date,
-        todayStart: Date
+        todayStart: Date,
+        strings: L10nStrings
     ) -> AgendaItem? {
         let cal = Calendar.current
         let dueDate: Date
@@ -464,9 +482,9 @@ public final class EventKitService: @unchecked Sendable {
             id: "reminder#\(rem.calendarItemIdentifier)",
             entityIdentifier: rem.calendarItemIdentifier,
             kind: .reminder(isCompleted: rem.isCompleted),
-            title: (rem.title?.isEmpty == false) ? rem.title! : "（未命名提醒）",
+            title: (rem.title?.isEmpty == false) ? rem.title! : strings.untitledReminder,
             calendarID: rem.calendar?.calendarIdentifier ?? "",
-            calendarTitle: rem.calendar?.title ?? "提醒事项",
+            calendarTitle: rem.calendar?.title ?? strings.reminderSegment,
             color: color,
             startDate: effectiveStart,
             endDate: effectiveStart.addingTimeInterval(1800),

@@ -68,9 +68,32 @@ public final class AppStore {
     public var activeDetailItem: AgendaItem? = nil
     public var activeEditorDraft: EventDraft? = nil
 
+    public var activeServiceError: EventKitServiceError? = nil
     public var statusBannerMessage: String? = nil
     public var holidaySyncStatusMessage: String? = nil
     public var isSyncingHolidays: Bool = false
+
+    public var activeErrorDisplayMessage: String? {
+        if let activeServiceError {
+            return activeServiceError.message(in: settings.resolvedLanguage)
+        }
+        return statusBannerMessage
+    }
+
+    public func clearErrorBanner() {
+        activeServiceError = nil
+        statusBannerMessage = nil
+    }
+
+    private func recordError(_ error: Error) {
+        if let ekErr = error as? EventKitServiceError {
+            activeServiceError = ekErr
+            statusBannerMessage = nil
+        } else {
+            activeServiceError = nil
+            statusBannerMessage = error.localizedDescription
+        }
+    }
 
     // Callbacks hooked by AppKit StatusBarController
     public var onStatusBarNeedsRefresh: (() -> Void)?
@@ -238,10 +261,7 @@ public final class AppStore {
     // MARK: - Lightweight Computed Strings
 
     public var displayedMonthTitle: String {
-        let cal = Calendar.current
-        let y = cal.component(.year, from: displayedMonth)
-        let m = cal.component(.month, from: displayedMonth)
-        return "\(y)年\(m)月"
+        L10n.formatMonthHeader(displayedMonth, language: settings.resolvedLanguage)
     }
 
     public var selectedDayAlmanac: DayAlmanacInfo {
@@ -275,7 +295,8 @@ public final class AppStore {
         if settings.menuBarShowNextEvent,
            let nextSuffix = MenuBarFormatRenderer.renderNextEventSuffix(
             items: windowItems,
-            now: now
+            now: now,
+            language: settings.resolvedLanguage
            ) {
             parts.append(nextSuffix)
         }
@@ -289,7 +310,8 @@ public final class AppStore {
             referenceDate: now,
             selectedDate: selectedDate,
             defaultDurationMinutes: settings.defaultEventDurationMinutes,
-            availableCalendars: calendarSources.filter(\.isEditable)
+            availableCalendars: calendarSources.filter(\.isEditable),
+            language: settings.resolvedLanguage
         )
     }
 
@@ -440,12 +462,12 @@ public final class AppStore {
             try eventService.saveDraft(draft)
             quickEntryText = ""
             isQuickEntryVisible = false
-            statusBannerMessage = nil
+            clearErrorBanner()
             selectDate(parsed.startDate)
             await reloadEventKitData()
             return true
         } catch {
-            statusBannerMessage = error.localizedDescription
+            recordError(error)
             return false
         }
     }
@@ -453,12 +475,12 @@ public final class AppStore {
     public func saveEditorDraft(_ draft: EventDraft) async -> Bool {
         do {
             try eventService.saveDraft(draft)
-            statusBannerMessage = nil
+            clearErrorBanner()
             activeEditorDraft = nil
             await reloadEventKitData()
             return true
         } catch {
-            statusBannerMessage = error.localizedDescription
+            recordError(error)
             return false
         }
     }
@@ -466,33 +488,36 @@ public final class AppStore {
     public func toggleReminder(_ item: AgendaItem) async {
         do {
             try eventService.toggleReminderCompletion(item)
+            clearErrorBanner()
             await reloadEventKitData()
         } catch {
-            statusBannerMessage = error.localizedDescription
+            recordError(error)
         }
     }
 
     public func setQuickAlert(for item: AgendaItem, minutesBefore: Int?) async {
         do {
             try eventService.updateQuickAlert(for: item, minutesBefore: minutesBefore)
+            clearErrorBanner()
             await reloadEventKitData()
             if let refreshed = windowItems.first(where: { $0.id == item.id }) {
                 activeDetailItem = refreshed
             }
         } catch {
-            statusBannerMessage = error.localizedDescription
+            recordError(error)
         }
     }
 
     public func deleteAgendaItem(_ item: AgendaItem, scope: RecurrenceDeleteScope = .singleOccurrence) async {
         do {
             try eventService.deleteItem(item, scope: scope)
+            clearErrorBanner()
             if activeDetailItem?.id == item.id {
                 activeDetailItem = nil
             }
             await reloadEventKitData()
         } catch {
-            statusBannerMessage = error.localizedDescription
+            recordError(error)
         }
     }
 
@@ -506,8 +531,10 @@ public final class AppStore {
     }
 
     public func syncLatestHolidays() async {
+        let lang = settings.resolvedLanguage
+        let s = settings.strings
         isSyncingHolidays = true
-        holidaySyncStatusMessage = "正在从 holiday-cn 同步最新国务院放假调休数据…"
+        holidaySyncStatusMessage = s.syncInProgressMsg
         let currentYear = Calendar.current.component(.year, from: Date())
         let targetYears = [currentYear, currentYear + 1]
         do {
@@ -515,13 +542,12 @@ public final class AppStore {
             rebuildMonthGridCache()
             rebuildAgendaCache()
             if synced.isEmpty {
-                holidaySyncStatusMessage = "当前已是最新数据（内置至 2027 年）。"
+                holidaySyncStatusMessage = s.syncUpToDateMsg
             } else {
-                let list = synced.map(String.init).joined(separator: "、")
-                holidaySyncStatusMessage = "已成功更新 \(list) 年法定节假日数据。"
+                holidaySyncStatusMessage = L10n.formatHolidaySyncSuccess(years: synced, language: lang)
             }
         } catch {
-            holidaySyncStatusMessage = "同步失败（离线内置 2024–2027 数据仍正常生效）：\(error.localizedDescription)"
+            holidaySyncStatusMessage = L10n.formatHolidaySyncFailure(error: error.localizedDescription, language: lang)
         }
         isSyncingHolidays = false
     }
@@ -558,7 +584,11 @@ public final class AppStore {
                 }
             }
 
-            let parsed = QuickEntryParser.parse(input: "跳转 \(rawPath)", referenceDate: Date())
+            let parsed = QuickEntryParser.parse(
+                input: "跳转 \(rawPath)",
+                referenceDate: Date(),
+                language: settings.resolvedLanguage
+            )
             if parsed.hasRecognizedInstructions {
                 selectDate(parsed.startDate)
             }
@@ -579,10 +609,14 @@ public final class AppStore {
     public func reloadEventKitData() async {
         reloadGeneration &+= 1
         let gen = reloadGeneration
+        let lang = settings.resolvedLanguage
 
         calendarAccess = eventService.calendarAccessState
         reminderAccess = eventService.reminderAccessState
-        calendarSources = eventService.availableCalendars(includeReminders: settings.includeReminders)
+        calendarSources = eventService.availableCalendars(
+            includeReminders: settings.includeReminders,
+            language: lang
+        )
 
         let cal = Calendar.current
         let cells = monthCells
@@ -603,7 +637,8 @@ public final class AppStore {
             from: fetchStart,
             to: fetchEnd,
             hiddenCalendarIDs: hiddenIDs,
-            includeReminders: includeRem
+            includeReminders: includeRem,
+            language: lang
         )
 
         // Drop stale out-of-order responses from rapid month flipping

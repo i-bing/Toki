@@ -8,6 +8,17 @@ public struct QuickEntryToken: Sendable, Equatable, Identifiable {
         case allDay = "全天"
         case calendar = "日历"
         case reminderFlag = "待办"
+
+        public func localizedLabel(in strings: L10nStrings) -> String {
+            switch self {
+            case .date: return strings.tokenDate
+            case .time: return strings.tokenTime
+            case .duration: return strings.tokenDuration
+            case .allDay: return strings.allDay
+            case .calendar: return strings.tokenCalendar
+            case .reminderFlag: return strings.reminderShort
+            }
+        }
     }
 
     public var id: String { "\(kind.rawValue)-\(matchedText)-\(lowerBoundOffset)" }
@@ -38,8 +49,10 @@ public enum QuickEntryParser {
         selectedDate: Date? = nil,
         defaultDurationMinutes: Int = 60,
         availableCalendars: [CalendarSourceInfo] = [],
-        timeZone: TimeZone = .current
+        timeZone: TimeZone = .current,
+        language: ResolvedLanguage = .zhHans
     ) -> QuickEntryParseResult {
+        let l10n = L10n.strings(for: language)
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         cal.firstWeekday = 2 // Monday-based week logic for "本周/下周"
@@ -88,7 +101,7 @@ public enum QuickEntryParser {
         if let match = firstMatch(pattern: #"(?:^|\s)(!(?:提醒|待办|todo|reminder))(?=\s|$)"#, in: working, captureGroup: 1),
            !overlapsExisting(match) {
             isReminder = true
-            recordToken(kind: .reminderFlag, range: match, display: "提醒事项")
+            recordToken(kind: .reminderFlag, range: match, display: l10n.reminderSegment)
         }
 
         // 2. Calendar selector: `/工作` or `/sport`
@@ -112,7 +125,7 @@ public enum QuickEntryParser {
         if let match = firstMatch(pattern: #"(?:^|\s)(全天|整天|all\s+day|full\s+day)(?=\s|$)"#, in: working, captureGroup: 1, caseInsensitive: true),
            !overlapsExisting(match) {
             isAllDay = true
-            recordToken(kind: .allDay, range: match, display: "全天")
+            recordToken(kind: .allDay, range: match, display: l10n.allDay)
         }
 
         // 4. Date parsing (Chinese + English)
@@ -127,7 +140,7 @@ public enum QuickEntryParser {
             if let parsed = parseExplicitMonthDay(raw, referenceDate: referenceDate, calendar: cal) {
                 targetDay = parsed
                 hasExplicitDate = true
-                recordToken(kind: .date, range: match, display: formatShortDate(parsed, calendar: cal))
+                recordToken(kind: .date, range: match, display: formatShortDate(parsed, language: language, timeZone: timeZone))
             }
         }
 
@@ -150,7 +163,7 @@ public enum QuickEntryParser {
             if let d = cal.date(byAdding: .day, value: delta, to: refDay) {
                 targetDay = d
                 hasExplicitDate = true
-                recordToken(kind: .date, range: match, display: formatShortDate(d, calendar: cal))
+                recordToken(kind: .date, range: match, display: formatShortDate(d, language: language, timeZone: timeZone))
             }
         }
 
@@ -164,7 +177,7 @@ public enum QuickEntryParser {
                 if let resolved = resolveWeekday(isoTarget: isoTarget, isNextWeek: isNextWeek, from: refDay, calendar: cal) {
                     targetDay = resolved
                     hasExplicitDate = true
-                    recordToken(kind: .date, range: match, display: formatShortDate(resolved, calendar: cal))
+                    recordToken(kind: .date, range: match, display: formatShortDate(resolved, language: language, timeZone: timeZone))
                 }
             }
         }
@@ -180,7 +193,7 @@ public enum QuickEntryParser {
             if let resolved = resolveEnglishDatePhrase(phrase, from: refDay, calendar: cal) {
                 targetDay = resolved
                 hasExplicitDate = true
-                recordToken(kind: .date, range: match, display: formatShortDate(resolved, calendar: cal))
+                recordToken(kind: .date, range: match, display: formatShortDate(resolved, language: language, timeZone: timeZone))
             }
         }
 
@@ -252,7 +265,7 @@ public enum QuickEntryParser {
                !overlapsExisting(match) {
                 durationMinutes = 30
                 hasExplicitDuration = true
-                recordToken(kind: .duration, range: match, display: "30分钟")
+                recordToken(kind: .duration, range: match, display: L10n.formatDuration(minutes: 30, language: language))
             } else if let match = firstMatch(
                 pattern: #"(?:for\s+|持续\s*|时长\s*)?(\d+(?:\.\d+)?)\s*(?:个?(?:小时|钟头)|hours?|hrs?|h\b)|(for\s+|持续\s*|时长\s*)?(\d+)\s*(?:分钟|mins?|minutes?|m\b)"#,
                 in: working,
@@ -271,7 +284,7 @@ public enum QuickEntryParser {
                         durationMinutes = max(Int(round(val)), 5)
                     }
                     hasExplicitDuration = true
-                    recordToken(kind: .duration, range: match, display: "\(durationMinutes)分钟")
+                    recordToken(kind: .duration, range: match, display: L10n.formatDuration(minutes: durationMinutes, language: language))
                 }
             }
         }
@@ -507,8 +520,7 @@ public enum QuickEntryParser {
         }
     }
 
-    private static func formatShortDate(_ date: Date, calendar: Calendar) -> String {
-        let comps = calendar.dateComponents([.month, .day], from: date)
-        return "\(comps.month ?? 1)月\(comps.day ?? 1)日"
+    private static func formatShortDate(_ date: Date, language: ResolvedLanguage, timeZone: TimeZone) -> String {
+        L10n.formatShortMonthDay(date, language: language, timeZone: timeZone)
     }
 }

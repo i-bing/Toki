@@ -9,10 +9,10 @@ public final class TokiAppDelegate: NSObject, NSApplicationDelegate {
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        installStandardEditMenu()
 
         let appStore = AppStore()
         self.store = appStore
+        Self.installStandardEditMenu(language: appStore.settings.resolvedLanguage)
         self.statusBarController = StatusBarController(store: appStore)
 
         Task { @MainActor in
@@ -27,28 +27,73 @@ public final class TokiAppDelegate: NSObject, NSApplicationDelegate {
         statusBarController?.showMainPanel(viaHotKey: true)
     }
 
-    private func installStandardEditMenu() {
+    public static func installStandardEditMenu(language: ResolvedLanguage) {
+        let s = L10n.strings(for: language)
+        let labels = editMenuTitles(for: language)
         let mainMenu = NSMenu()
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "退出 Toki", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(
+            withTitle: L10n.stripInlineShortcutHint(s.quitTokiMenu),
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
         let editMenuItem = NSMenuItem()
-        let editMenu = NSMenu(title: "编辑")
-        editMenu.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        let editMenu = NSMenu(title: labels.edit)
+        editMenu.addItem(withTitle: labels.undo, action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: labels.redo, action: Selector(("redo:")), keyEquivalent: "Z")
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: labels.cut, action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: labels.copy, action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: labels.paste, action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: labels.selectAll, action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editMenuItem.submenu = editMenu
         mainMenu.addItem(editMenuItem)
 
         NSApp.mainMenu = mainMenu
+    }
+
+    private struct EditMenuTitles {
+        let edit: String
+        let undo: String
+        let redo: String
+        let cut: String
+        let copy: String
+        let paste: String
+        let selectAll: String
+    }
+
+    private static func editMenuTitles(for language: ResolvedLanguage) -> EditMenuTitles {
+        switch language {
+        case .zhHans:
+            return EditMenuTitles(edit: "编辑", undo: "撤销", redo: "重做", cut: "剪切", copy: "拷贝", paste: "粘贴", selectAll: "全选")
+        case .zhHant:
+            return EditMenuTitles(edit: "編輯", undo: "還原", redo: "重做", cut: "剪下", copy: "拷貝", paste: "貼上", selectAll: "全選")
+        case .ja:
+            return EditMenuTitles(edit: "編集", undo: "取り消す", redo: "やり直す", cut: "カット", copy: "コピー", paste: "ペースト", selectAll: "すべてを選択")
+        case .ko:
+            return EditMenuTitles(edit: "편집", undo: "실행 취소", redo: "실행 복귀", cut: "오려두기", copy: "복사하기", paste: "붙여넣기", selectAll: "전체 선택")
+        case .de:
+            return EditMenuTitles(edit: "Bearbeiten", undo: "Widerrufen", redo: "Wiederholen", cut: "Ausschneiden", copy: "Kopieren", paste: "Einsetzen", selectAll: "Alles auswählen")
+        case .fr:
+            return EditMenuTitles(edit: "Édition", undo: "Annuler", redo: "Rétablir", cut: "Couper", copy: "Copier", paste: "Coller", selectAll: "Tout sélectionner")
+        case .es:
+            return EditMenuTitles(edit: "Edición", undo: "Deshacer", redo: "Rehacer", cut: "Cortar", copy: "Copiar", paste: "Pegar", selectAll: "Seleccionar todo")
+        case .pl:
+            return EditMenuTitles(edit: "Edycja", undo: "Cofnij", redo: "Przywróć", cut: "Wytnij", copy: "Kopiuj", paste: "Wklej", selectAll: "Zaznacz wszystko")
+        case .ptBR:
+            return EditMenuTitles(edit: "Editar", undo: "Desfazer", redo: "Refazer", cut: "Cortar", copy: "Copiar", paste: "Colar", selectAll: "Selecionar Tudo")
+        case .uk:
+            return EditMenuTitles(edit: "Редагування", undo: "Відмінити", redo: "Повторити", cut: "Вирізати", copy: "Скопіювати", paste: "Вставити", selectAll: "Вибрати все")
+        case .ru:
+            return EditMenuTitles(edit: "Правка", undo: "Отменить", redo: "Повторить", cut: "Вырезать", copy: "Скопировать", paste: "Вставить", selectAll: "Выбрать все")
+        case .en:
+            return EditMenuTitles(edit: "Edit", undo: "Undo", redo: "Redo", cut: "Cut", copy: "Copy", paste: "Paste", selectAll: "Select All")
+        }
     }
 }
 
@@ -174,6 +219,21 @@ public enum TokiBootstrap {
             view: SettingsWindowView(store: store),
             appearance: NSAppearance(named: .aqua),
             to: outURL.appendingPathComponent("settings-window.png")
+        )
+
+        store.settings.appLanguage = .en
+        store.isQuickEntryVisible = false
+        renderSnapshot(
+            view: SettingsWindowView(store: store),
+            appearance: NSAppearance(named: .aqua),
+            to: outURL.appendingPathComponent("settings-en.png")
+        )
+
+        store.settings.appLanguage = .de
+        renderSnapshot(
+            view: PopoverRootView(store: store),
+            appearance: NSAppearance(named: .darkAqua),
+            to: outURL.appendingPathComponent("popover-de-dark.png")
         )
     }
 

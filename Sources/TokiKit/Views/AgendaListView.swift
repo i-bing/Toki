@@ -12,6 +12,14 @@ public struct AgendaListView: View {
         self.store = store
     }
 
+    private var lang: ResolvedLanguage {
+        store.settings.resolvedLanguage
+    }
+
+    private var s: L10nStrings {
+        store.settings.strings
+    }
+
     public var body: some View {
         let sections = store.agendaSections
 
@@ -40,6 +48,8 @@ public struct AgendaListView: View {
                     ForEach(section.items) { item in
                         AgendaRowCard(
                             item: item,
+                            language: lang,
+                            strings: s,
                             isOngoing: item.isOngoing(at: store.now),
                             isSelectedForDetail: store.activeDetailItem?.id == item.id,
                             isHovered: hoveredItemID == item.id,
@@ -72,10 +82,19 @@ public struct AgendaListView: View {
 
     private func daySectionHeader(_ info: DayAlmanacInfo) -> some View {
         HStack {
-            Text(formattedGregorianSectionTitle(info))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
+            Text(
+                L10n.formatAgendaSectionDate(
+                    info.date,
+                    isoWeek: info.isoWeekNumber,
+                    showWeek: store.settings.showAgendaWeekNumber,
+                    language: lang
+                )
+            )
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+
             Spacer()
+
             if store.settings.showLunar {
                 Text("\(info.ganZhiZodiacYear) \(info.lunarFullText)")
                     .font(.system(size: 11, weight: .medium))
@@ -93,14 +112,15 @@ public struct AgendaListView: View {
                 Image(systemName: "checkmark.circle")
                     .font(.system(size: 13))
                     .foregroundStyle(.tertiary)
-                Text("未来 \(store.settings.agendaDaysCount) 天暂无日程安排")
+                Text(L10n.formatEmptyAgenda(days: store.settings.agendaDaysCount, language: lang))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 Spacer()
                 Button {
                     store.isQuickEntryVisible = true
                 } label: {
-                    Text("新建")
+                    Text(s.create)
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
                         .padding(.horizontal, 6)
@@ -114,16 +134,6 @@ public struct AgendaListView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-    }
-
-    private func formattedGregorianSectionTitle(_ info: DayAlmanacInfo) -> String {
-        let cal = Calendar.current
-        let comps = cal.dateComponents([.year, .month, .day], from: info.date)
-        let base = "\(comps.year ?? 2026)年\(comps.month ?? 1)月\(comps.day ?? 1)日"
-        if store.settings.showAgendaWeekNumber {
-            return "\(base), 第\(info.isoWeekNumber)周"
-        }
-        return base
     }
 }
 
@@ -144,6 +154,8 @@ private enum SharedTimeFormatters {
 
 private struct AgendaRowCard: View {
     let item: AgendaItem
+    let language: ResolvedLanguage
+    let strings: L10nStrings
     let isOngoing: Bool
     let isSelectedForDetail: Bool
     let isHovered: Bool
@@ -155,20 +167,24 @@ private struct AgendaRowCard: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let durText = item.localizedDurationText(in: language)
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(timeHeaderText)
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(item.isCompletedReminder ? .tertiary : .primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
-                if !item.durationText.isEmpty {
-                    Text(item.durationText)
+                if !durText.isEmpty {
+                    Text(durText)
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
-            .frame(width: 46, alignment: .leading)
+            .frame(width: 48, alignment: .leading)
 
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 1.5)
@@ -196,7 +212,7 @@ private struct AgendaRowCard: View {
                             .lineLimit(1)
 
                         if isOngoing {
-                            Text("进行中")
+                            Text(strings.ongoing)
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5)
@@ -220,7 +236,7 @@ private struct AgendaRowCard: View {
                         HStack(spacing: 3) {
                             Image(systemName: meeting.service.symbolName)
                                 .font(.system(size: 9.5, weight: .semibold))
-                            Text("加入")
+                            Text(strings.join)
                                 .font(.system(size: 10.5, weight: .semibold))
                         }
                         .foregroundStyle(.white)
@@ -230,7 +246,7 @@ private struct AgendaRowCard: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("一键加入 \(meeting.service.displayName)")
+                    .help("\(strings.join) \(L10n.meetingServiceName(meeting.service, language: language))")
                 }
             }
             .padding(.trailing, 9)
@@ -254,23 +270,22 @@ private struct AgendaRowCard: View {
                         lineWidth: 1
                     )
             )
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onTapCard()
-            }
         }
         .contentShape(Rectangle())
+        .onTapGesture {
+            onTapCard()
+        }
         .onHover(perform: onHoverChanged)
     }
 
     private var timeHeaderText: String {
-        if item.isAllDay { return "全天" }
+        if item.isAllDay { return strings.allDay }
         return SharedTimeFormatters.hourMinute.string(from: item.startDate)
     }
 
     private var subtitleLine: String {
         if let meeting = item.meeting {
-            return meeting.service.displayName
+            return L10n.meetingServiceName(meeting.service, language: language)
         }
         if let loc = item.location, !loc.isEmpty {
             return loc
@@ -294,6 +309,14 @@ public struct EventDetailPopoverView: View {
         self.onDismiss = onDismiss
     }
 
+    private var lang: ResolvedLanguage {
+        store.settings.resolvedLanguage
+    }
+
+    private var s: L10nStrings {
+        store.settings.strings
+    }
+
     public var body: some View {
         FloatingCardSurface(settings: store.settings) {
             VStack(alignment: .leading, spacing: 10) {
@@ -306,21 +329,21 @@ public struct EventDetailPopoverView: View {
                     Spacer(minLength: 4)
 
                     Menu {
-                        Button("编辑…") {
+                        Button(s.edit) {
                             onDismiss()
                             store.openEditWindow(for: item)
                         }
 
-                        Menu("快捷提醒") {
-                            Button("无提醒") { Task { await store.setQuickAlert(for: item, minutesBefore: nil) } }
-                            Button("事件发生时") { Task { await store.setQuickAlert(for: item, minutesBefore: 0) } }
-                            Button("5 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 5) } }
-                            Button("15 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 15) } }
-                            Button("30 分钟前") { Task { await store.setQuickAlert(for: item, minutesBefore: 30) } }
-                            Button("1 小时前") { Task { await store.setQuickAlert(for: item, minutesBefore: 60) } }
+                        Menu(s.quickAlertMenu) {
+                            Button(s.alertNone) { Task { await store.setQuickAlert(for: item, minutesBefore: nil) } }
+                            Button(s.alertAtTime) { Task { await store.setQuickAlert(for: item, minutesBefore: 0) } }
+                            Button(s.alert5m) { Task { await store.setQuickAlert(for: item, minutesBefore: 5) } }
+                            Button(s.alert15m) { Task { await store.setQuickAlert(for: item, minutesBefore: 15) } }
+                            Button(s.alert30m) { Task { await store.setQuickAlert(for: item, minutesBefore: 30) } }
+                            Button(s.alert1h) { Task { await store.setQuickAlert(for: item, minutesBefore: 60) } }
                         }
 
-                        Button("复制日程摘要") {
+                        Button(s.copySummaryMenu) {
                             let summary = "\(item.title)\n\(formattedDateTimeInterval)"
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(summary, forType: .string)
@@ -328,7 +351,7 @@ public struct EventDetailPopoverView: View {
 
                         Divider()
 
-                        Button("删除…", role: .destructive) {
+                        Button(s.delete, role: .destructive) {
                             if item.isRecurring && !item.isReminder {
                                 isConfirmingDelete = true
                             } else {
@@ -377,10 +400,13 @@ public struct EventDetailPopoverView: View {
                             Image(systemName: "location")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
-                            Text(item.meeting?.service.displayName ?? item.location ?? "")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            Text(
+                                item.meeting.map { L10n.meetingServiceName($0.service, language: lang) }
+                                    ?? item.location ?? ""
+                            )
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
 
                             Spacer()
 
@@ -388,7 +414,7 @@ public struct EventDetailPopoverView: View {
                                 Button {
                                     store.joinMeeting(meeting)
                                 } label: {
-                                    Text("加入")
+                                    Text(s.join)
                                         .font(.system(size: 11.5, weight: .bold))
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 10)
@@ -413,7 +439,7 @@ public struct EventDetailPopoverView: View {
                             .foregroundStyle(.secondary)
 
                         if let alertMins = item.alertMinutesBefore {
-                            Text("· 提前 \(alertMins == 0 ? "准时" : "\(alertMins) 分钟")提醒")
+                            Text(L10n.formatAlertBadge(minutes: alertMins, language: lang))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.tertiary)
                         }
@@ -422,10 +448,10 @@ public struct EventDetailPopoverView: View {
 
                 if isConfirmingDelete {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("此日程为重复日程，请选择删除范围：")
+                        Text(s.recurringDeletePrompt)
                             .font(.system(size: 11.5, weight: .medium))
                         HStack(spacing: 8) {
-                            Button("仅此日程") {
+                            Button(s.deleteThisOnly) {
                                 Task {
                                     await store.deleteAgendaItem(item, scope: .singleOccurrence)
                                     onDismiss()
@@ -433,7 +459,7 @@ public struct EventDetailPopoverView: View {
                             }
                             .controlSize(.small)
 
-                            Button("将来所有日程", role: .destructive) {
+                            Button(s.deleteAllFuture, role: .destructive) {
                                 Task {
                                     await store.deleteAgendaItem(item, scope: .futureOccurrences)
                                     onDismiss()
@@ -442,7 +468,7 @@ public struct EventDetailPopoverView: View {
                             .controlSize(.small)
 
                             Spacer()
-                            Button("取消") { isConfirmingDelete = false }
+                            Button(s.cancel) { isConfirmingDelete = false }
                                 .controlSize(.small)
                         }
                     }
@@ -481,15 +507,16 @@ public struct EventDetailPopoverView: View {
             .frame(width: 300)
             .fixedSize(horizontal: true, vertical: true)
         }
+        .environment(\.locale, lang.locale)
     }
 
     private var formattedDateTimeInterval: String {
         let dayPart = SharedTimeFormatters.yearMonthDay.string(from: item.startDate)
         if item.isAllDay {
-            return "\(dayPart) · 全天"
+            return "\(dayPart) · \(s.allDay)"
         }
-        let s = SharedTimeFormatters.hourMinute.string(from: item.startDate)
-        let e = SharedTimeFormatters.hourMinute.string(from: item.endDate)
-        return "\(dayPart) \(s)-\(e)"
+        let st = SharedTimeFormatters.hourMinute.string(from: item.startDate)
+        let et = SharedTimeFormatters.hourMinute.string(from: item.endDate)
+        return "\(dayPart) \(st)-\(et)"
     }
 }

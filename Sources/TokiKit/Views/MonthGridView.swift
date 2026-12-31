@@ -10,26 +10,32 @@ public struct MonthGridView: View {
     }
 
     private var weekdayTitles: [String] {
-        store.settings.weekdaySymbolStyle.symbols(firstWeekday: store.settings.firstWeekday)
+        store.settings.weekdaySymbolStyle.symbols(
+            firstWeekday: store.settings.firstWeekday,
+            language: store.settings.resolvedLanguage
+        )
     }
 
     public var body: some View {
         let dotColorsByDay = store.eventDotColorsByDay
         let weeks = store.monthWeeks
+        let s = store.settings.strings
 
         VStack(spacing: 3) {
             HStack(spacing: 0) {
                 if store.settings.showGridWeekNumbers {
-                    Text("周")
+                    Text(s.weekColumnHeader)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.tertiary)
-                        .frame(width: 22)
+                        .frame(width: 24)
                 }
 
                 ForEach(Array(weekdayTitles.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -42,12 +48,13 @@ public struct MonthGridView: View {
                             .font(.system(size: 9.5, weight: .medium, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(.tertiary)
-                            .frame(width: 22)
+                            .frame(width: 24)
                     }
 
                     ForEach(week) { cell in
                         DayCellView(
                             cell: cell,
+                            strings: s,
                             isToday: Calendar.current.isDateInToday(cell.date),
                             isSelected: Calendar.current.isDate(cell.date, inSameDayAs: store.selectedDate),
                             isHovered: hoveredDate == cell.date,
@@ -79,6 +86,7 @@ public struct MonthGridView: View {
 
 private struct DayCellView: View {
     let cell: DayAlmanacInfo
+    let strings: L10nStrings
     let isToday: Bool
     let isSelected: Bool
     let isHovered: Bool
@@ -141,7 +149,7 @@ private struct DayCellView: View {
                 .padding(.vertical, 1)
 
                 if let badge = cell.statutoryBadge {
-                    Text(badge.rawValue)
+                    Text(badge == .offDay ? strings.offDayBadge : strings.workDayBadge)
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 13, height: 13)
@@ -161,7 +169,7 @@ private struct DayCellView: View {
         .buttonStyle(.plain)
         .onHover(perform: onHoverChanged)
         .contextMenu {
-            Button("在此日新建日程…") {
+            Button(strings.createEventOnDayMenu) {
                 onCreateNewEvent()
             }
         }

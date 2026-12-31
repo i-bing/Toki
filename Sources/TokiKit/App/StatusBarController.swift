@@ -69,10 +69,12 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     private var lastAppliedStatusTitle: String?
     private var lastAppliedStatusImage: NSImage?
     private var lastAppliedImagePosition: NSControl.ImagePosition?
+    private var lastObservedLanguage: AppLanguage
 
     public init(store: AppStore) {
         self.store = store
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        self.lastObservedLanguage = store.settings.appLanguage
         super.init()
 
         setupStatusItem()
@@ -99,6 +101,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
 
     private func observeSettingsContinuously() {
         withObservationTracking {
+            _ = store.settings.appLanguage
             _ = store.settings.globalHotKeyEnabled
             _ = store.settings.globalHotKeyCode
             _ = store.settings.globalHotKeyModifiers
@@ -117,9 +120,16 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                let currentLanguage = self.store.settings.appLanguage
+                if currentLanguage != self.lastObservedLanguage {
+                    self.lastObservedLanguage = currentLanguage
+                    TokiAppDelegate.installStandardEditMenu(language: self.store.settings.resolvedLanguage)
+                    self.store.scheduleEventReload()
+                }
                 self.syncHotKeyRegistration()
                 self.store.rebuildAllDerivedCaches()
                 self.applyAppearance()
+                self.refreshLocalizedWindowTitles()
                 self.refreshStatusItemAppearance()
                 if self.mainPanel?.isVisible == true {
                     self.recalculateAndApplyMainPanelFrame()
@@ -175,7 +185,11 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             desiredPosition = .noImage
         } else {
             let style = (mode == .clockOnly) ? .calendarBoxDate : store.settings.menuBarIconStyle
-            desiredImage = StatusItemIconRenderer.renderIcon(style: style, date: store.now)
+            desiredImage = StatusItemIconRenderer.renderIcon(
+                style: style,
+                date: store.now,
+                language: store.settings.resolvedLanguage
+            )
             desiredPosition = (mode == .iconOnly || title.isEmpty) ? .imageOnly : .imageLeading
         }
 
@@ -442,27 +456,32 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     // MARK: - Right-Click Context Menu
 
     private func presentStatusContextMenu(relativeTo button: NSStatusBarButton) {
+        let s = store.settings.strings
         let menu = NSMenu()
 
         let openItem = NSMenuItem(
-            title: (mainPanel?.isVisible == true) ? "收起日历面板" : "打开 Toki 日历",
+            title: (mainPanel?.isVisible == true) ? s.closeCalendarPanelMenu : s.openCalendarPanelMenu,
             action: #selector(contextTogglePanel),
             keyEquivalent: ""
         )
         openItem.target = self
         menu.addItem(openItem)
 
-        let createItem = NSMenuItem(title: "新建日程…", action: #selector(contextNewEvent), keyEquivalent: "n")
+        let createItem = NSMenuItem(title: s.newEventWindowTitle + "…", action: #selector(contextNewEvent), keyEquivalent: "n")
         createItem.target = self
         menu.addItem(createItem)
 
-        let todayItem = NSMenuItem(title: "回到今天", action: #selector(contextJumpToday), keyEquivalent: "")
+        let todayItem = NSMenuItem(
+            title: L10n.stripInlineShortcutHint(s.backToToday),
+            action: #selector(contextJumpToday),
+            keyEquivalent: ""
+        )
         todayItem.target = self
         menu.addItem(todayItem)
 
         if let meetingItem = store.nextJoinableMeetingItem {
             let joinItem = NSMenuItem(
-                title: "一键入会：\(meetingItem.title)",
+                title: "\(s.join): \(meetingItem.title)",
                 action: #selector(contextJoinMeeting),
                 keyEquivalent: "j"
             )
@@ -472,13 +491,21 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
 
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "偏好设置…", action: #selector(contextOpenSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(
+            title: L10n.stripInlineShortcutHint(s.preferencesMenu),
+            action: #selector(contextOpenSettings),
+            keyEquivalent: ","
+        )
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "退出 Toki", action: #selector(contextQuitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(
+            title: L10n.stripInlineShortcutHint(s.quitTokiMenu),
+            action: #selector(contextQuitApp),
+            keyEquivalent: "q"
+        )
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -498,6 +525,10 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     // MARK: - Standalone Windows (Torn Down Cleanly on Close via NSWindowDelegate)
 
     public func presentEditorWindow(draft: EventDraft) {
+        if !store.isPinned && mainPanel?.isVisible == true {
+            closeMainPanel()
+        }
+
         if let old = editorWindow {
             old.delegate = nil
             old.contentViewController = nil
@@ -505,14 +536,16 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             editorWindow = nil
         }
 
+        let s = store.settings.strings
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 386, height: 470),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
-        window.title = (draft.editingEntityID == nil) ? "新建日程" : "编辑日程"
+        window.title = (draft.editingEntityID == nil) ? s.newEventWindowTitle : s.editEventWindowTitle
         window.isReleasedWhenClosed = false
+        window.acceptsMouseMovedEvents = true
         window.delegate = self
         window.appearance = store.settings.appearanceMode.nsAppearance
         window.level = .floating
@@ -527,29 +560,34 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         window.contentViewController = NSHostingController(rootView: view)
         centerWindowOnActiveScreen(window)
         installLocalKeyMonitorIfNeeded()
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
         self.editorWindow = window
+        activateAndFocusWindow(window)
     }
 
     public func presentSettingsWindow() {
+        // Close unpinned floating status-bar panel first so its .statusBar window level never steals key focus or blocks wheel scrolling
+        if !store.isPinned && mainPanel?.isVisible == true {
+            closeMainPanel()
+        }
+
         if let existing = settingsWindow {
-            NSApp.activate(ignoringOtherApps: true)
+            existing.title = store.settings.strings.settingsWindowTitle
             if !existing.isVisible {
                 centerWindowOnActiveScreen(existing)
             }
-            existing.makeKeyAndOrderFront(nil)
+            activateAndFocusWindow(existing)
             return
         }
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 480, height: 500),
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 520),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "Toki 偏好设置"
+        window.title = store.settings.strings.settingsWindowTitle
         window.isReleasedWhenClosed = false
+        window.acceptsMouseMovedEvents = true
         window.delegate = self
         window.appearance = store.settings.appearanceMode.nsAppearance
 
@@ -557,9 +595,39 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         window.contentViewController = NSHostingController(rootView: view)
         centerWindowOnActiveScreen(window)
         installLocalKeyMonitorIfNeeded()
+        self.settingsWindow = window
+        activateAndFocusWindow(window)
+    }
+
+    private func activateAndFocusWindow(_ window: NSWindow) {
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        self.settingsWindow = window
+        if let contentView = window.contentView {
+            window.makeFirstResponder(contentView)
+        }
+        // Re-assert key window focus on the next runloop turn after any parent NSMenu finishes tracking/closing
+        DispatchQueue.main.async { [weak window] in
+            guard let window, window.isVisible else { return }
+            NSRunningApplication.current.activate(options: [.activateAllWindows])
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            if window.firstResponder == nil || window.firstResponder === window {
+                if let contentView = window.contentView {
+                    window.makeFirstResponder(contentView)
+                }
+            }
+        }
+    }
+
+    private func refreshLocalizedWindowTitles() {
+        let s = store.settings.strings
+        settingsWindow?.title = s.settingsWindowTitle
+        if let editorWindow {
+            editorWindow.title = (store.activeEditorDraft?.editingEntityID == nil)
+                ? s.newEventWindowTitle
+                : s.editEventWindowTitle
+        }
     }
 
     public func windowWillClose(_ notification: Notification) {

@@ -56,12 +56,26 @@ struct TokiCoreTests {
         #expect(cny2026.subtitle == "春节")
         #expect(cny2026.statutoryBadge == .offDay)
 
-        // 6. 2027 New Year's Day (verifies 2027 holiday-cn bundle)
+        // 6. 2020–2024 historical statutory holiday & make-up workday coverage (including cross-year 2022-12-31 in 2023.json)
+        let oct2020 = engine.dayInfo(for: makeDate(2020, 10, 1), timeZone: shanghaiTZ)
+        #expect(oct2020.statutoryBadge == .offDay)
+        let makeUp2021 = engine.dayInfo(for: makeDate(2021, 2, 7), timeZone: shanghaiTZ)
+        #expect(makeUp2021.statutoryBadge == .workDay)
+        let cny2022 = engine.dayInfo(for: makeDate(2022, 2, 1), timeZone: shanghaiTZ)
+        #expect(cny2022.statutoryBadge == .offDay)
+        let crossYearNY2022 = engine.dayInfo(for: makeDate(2022, 12, 31), timeZone: shanghaiTZ)
+        #expect(crossYearNY2022.statutoryBadge == .offDay)
+        let midAutumn2023 = engine.dayInfo(for: makeDate(2023, 9, 29), timeZone: shanghaiTZ)
+        #expect(midAutumn2023.statutoryBadge == .offDay)
+        let makeUp2024 = engine.dayInfo(for: makeDate(2024, 2, 4), timeZone: shanghaiTZ)
+        #expect(makeUp2024.statutoryBadge == .workDay)
+
+        // 7. 2027 New Year's Day (verifies 2027 holiday-cn bundle)
         let ny2027 = engine.dayInfo(for: makeDate(2027, 1, 1), timeZone: shanghaiTZ)
         #expect(ny2027.subtitle == "元旦")
         #expect(ny2027.statutoryBadge == .offDay)
 
-        // 7. 42-cell month grid invariant
+        // 8. 42-cell month grid invariant
         let decGrid = engine.monthGrid(for: makeDate(2026, 12, 1), firstWeekday: 1, timeZone: shanghaiTZ)
         #expect(decGrid.count == 42)
     }
@@ -146,12 +160,35 @@ struct TokiCoreTests {
             input: "Pickleball with Tom tomorrow from 10 to 12 /sport",
             referenceDate: ref,
             availableCalendars: calendars,
-            timeZone: shanghaiTZ
+            timeZone: shanghaiTZ,
+            language: .en
         )
         #expect(en.cleanTitle == "Pickleball with Tom")
         #expect(en.matchedCalendar?.id == "cal-sport")
         #expect(en.startDate == makeDate(2026, 12, 31, 10, 0))
         #expect(en.endDate == makeDate(2026, 12, 31, 12, 0))
+
+        // 4. Localized token displayValues in non-Chinese UI language
+        let enTokens = QuickEntryParser.parse(
+            input: "!todo Design sync tomorrow at 2pm for 30 minutes",
+            referenceDate: ref,
+            timeZone: shanghaiTZ,
+            language: .en
+        )
+        #expect(enTokens.isReminder == true)
+        let tokenValues = enTokens.tokens.map(\.displayValue)
+        #expect(tokenValues.contains("Reminder"))
+        #expect(tokenValues.contains("30m"))
+        #expect(!tokenValues.joined().contains("分钟"))
+
+        let enAllDay = QuickEntryParser.parse(
+            input: "Company offsite tomorrow all day",
+            referenceDate: ref,
+            timeZone: shanghaiTZ,
+            language: .en
+        )
+        #expect(enAllDay.isAllDay == true)
+        #expect(enAllDay.tokens.map(\.displayValue).contains("All-day"))
     }
 
     @Test("MenuBarFormatRenderer: Multi-Timezone Tokens and Next-Event Countdown")
@@ -236,5 +273,61 @@ struct TokiCoreTests {
         // Must never collapse to 207px wide nor overflow to 1050px tall!
         #expect(size.width >= 340 && size.width <= 380)
         #expect(size.height >= 380 && size.height <= 740)
+    }
+
+    @Test("L10n: All 12 Supported Languages, Locale Resolution, and Multi-Locale Formatting")
+    @MainActor
+    func verifyTwelveLanguagesAndFormatting() {
+        #expect(ResolvedLanguage.allCases.count == 12)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["zh-Hant-TW"]) == .zhHant)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["zh-Hans-CN"]) == .zhHans)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["ja-JP"]) == .ja)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["es-MX"]) == .es)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["uk-UA"]) == .uk)
+        #expect(ResolvedLanguage.fromSystem(preferredLanguages: ["unknown-XX"]) == .en)
+
+        let sampleDate = makeDate(2026, 12, 31, 14, 30)
+        for lang in ResolvedLanguage.allCases {
+            let table = L10n.strings(for: lang)
+            #expect(!table.settingsWindowTitle.isEmpty)
+            #expect(!table.tabGeneral.isEmpty)
+            #expect(!table.quitTokiMenu.isEmpty)
+
+            let monthHeader = L10n.formatMonthHeader(sampleDate, language: lang)
+            #expect(!monthHeader.isEmpty)
+
+            let weekSymbols = WeekdaySymbolStyle.zhouChinese.symbols(firstWeekday: 2, language: lang)
+            #expect(weekSymbols.count == 7)
+
+            let countdown = L10n.formatNextEventCountdown(title: "Sync", minutes: 15, isOngoing: false, language: lang)
+            #expect(countdown.contains("Sync"))
+        }
+
+        // Japanese 1-char weekday symbols must use Japanese kanji (日月火水木金土), not Chinese numbers
+        let jaVeryShort = WeekdaySymbolStyle.shortChinese.symbols(firstWeekday: 1, language: .ja)
+        #expect(jaVeryShort == ["日", "月", "火", "水", "木", "金", "土"])
+
+        // Singular empty-agenda phrasing and AppKit menu shortcut stripping
+        #expect(L10n.formatEmptyAgenda(days: 1, language: .en) == "No upcoming events today")
+        #expect(!L10n.formatEmptyAgenda(days: 1, language: .en).contains("1 days"))
+        #expect(L10n.stripInlineShortcutHint("Settings… (⌘,)") == "Settings…")
+
+        // Verify non-CJK long-word languages (e.g. German & Russian) preserve bounded popover width & live error re-localization
+        let suiteName = "com.yun.toki.i18n.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(defaults: defaults)
+        settings.appLanguage = .de
+        let store = AppStore(settings: settings)
+        store.activeServiceError = .calendarPermissionDenied
+        #expect(store.activeErrorDisplayMessage == L10n.strings(for: ResolvedLanguage.de).errCalendarDenied)
+        settings.appLanguage = .en
+        #expect(store.activeErrorDisplayMessage == L10n.strings(for: ResolvedLanguage.en).errCalendarDenied)
+
+        settings.appLanguage = .de
+        let hosting = NSHostingView(rootView: PopoverRootView(store: store))
+        hosting.layoutSubtreeIfNeeded()
+        #expect(hosting.fittingSize.width >= 340 && hosting.fittingSize.width <= 380)
     }
 }

@@ -5,13 +5,18 @@ public struct EventEditorWindowView: View {
     @Bindable var store: AppStore
     @LocalState private var draft: EventDraft
     @LocalState private var smartInput: String = ""
-    @LocalState private var errorMessage: String? = nil
+    @LocalState private var saveServiceError: EventKitServiceError? = nil
+    @LocalState private var saveFallbackError: String? = nil
     let onClose: () -> Void
 
     public init(store: AppStore, initialDraft: EventDraft, onClose: @escaping () -> Void) {
         self.store = store
         self._draft = LocalState(initialValue: initialDraft)
         self.onClose = onClose
+    }
+
+    private var s: L10nStrings {
+        store.settings.strings
     }
 
     private var isEditingExisting: Bool {
@@ -27,22 +32,27 @@ public struct EventEditorWindowView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !isEditingExisting {
-                Picker("类型", selection: $draft.isReminder) {
-                    Text("日程").tag(false)
-                    Text("提醒事项").tag(true)
+                Picker("", selection: $draft.isReminder) {
+                    Text(s.eventSegment).tag(false)
+                    Text(s.reminderSegment).tag(true)
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
                 .onChange(of: draft.isReminder) { _, isRem in
-                    draft.calendarID = writableCalendars.first(where: { $0.isReminderList == isRem })?.id
+                    let matching = store.calendarSources.filter {
+                        $0.isEditable && ($0.isReminderList == isRem)
+                    }
+                    if draft.calendarID == nil || !matching.contains(where: { $0.id == draft.calendarID }) {
+                        draft.calendarID = matching.first?.id
+                    }
                 }
 
-                // Calendr Natural-Language Smart Fill Bar
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles")
                             .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
                             .font(.system(size: 12))
-                        TextField("智能填充：如 周五 14:00-15:30 评审会 /工作", text: $smartInput)
+                        TextField(s.smartFillPlaceholder, text: $smartInput)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12))
                             .onChange(of: smartInput) { _, newValue in
@@ -58,10 +68,9 @@ public struct EventEditorWindowView: View {
                 }
             }
 
-            // Top Calendar s3.jpg clean grouped card form
             VStack(spacing: 0) {
                 formRow(icon: "t.square") {
-                    TextField(draft.isReminder ? "提醒事项标题" : "日程标题", text: $draft.title)
+                    TextField(draft.isReminder ? s.reminderTitlePlaceholder : s.eventTitlePlaceholder, text: $draft.title)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13.5, weight: .medium))
                 }
@@ -69,7 +78,7 @@ public struct EventEditorWindowView: View {
                 Divider().padding(.leading, 34)
 
                 formRow(icon: "location") {
-                    TextField("地点或会议链接", text: $draft.location)
+                    TextField(s.locationOrLinkPlaceholder, text: $draft.location)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13))
                 }
@@ -77,7 +86,7 @@ public struct EventEditorWindowView: View {
                 Divider().padding(.leading, 34)
 
                 HStack(spacing: 10) {
-                    Toggle("全天", isOn: $draft.isAllDay)
+                    Toggle(s.allDay, isOn: $draft.isAllDay)
                         .toggleStyle(.checkbox)
                         .tint(RGBColor.coralAccent.swiftUIColor)
                         .font(.system(size: 13))
@@ -95,7 +104,7 @@ public struct EventEditorWindowView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(maxWidth: 165)
+                        .frame(maxWidth: 170)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -103,13 +112,12 @@ public struct EventEditorWindowView: View {
 
                 Divider().padding(.leading, 12)
 
-                // Start -> End Date/Time with automatic duration preservation (fixes Top Calendar v4.5 bug)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Image(systemName: "clock")
                             .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
                             .frame(width: 18)
-                        Text(draft.isReminder ? "截止" : "开始")
+                        Text(draft.isReminder ? s.dueTimeLabel : s.startTimeLabel)
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -118,7 +126,10 @@ public struct EventEditorWindowView: View {
                             selection: Binding(
                                 get: { draft.startDate },
                                 set: { newStart in
-                                    let previousDuration = max(draft.endDate.timeIntervalSince(draft.startDate), Double(store.settings.defaultEventDurationMinutes * 60))
+                                    let previousDuration = max(
+                                        draft.endDate.timeIntervalSince(draft.startDate),
+                                        Double(store.settings.defaultEventDurationMinutes * 60)
+                                    )
                                     draft.startDate = newStart
                                     draft.endDate = newStart.addingTimeInterval(previousDuration)
                                 }
@@ -131,7 +142,7 @@ public struct EventEditorWindowView: View {
                     if !draft.isReminder {
                         HStack(spacing: 8) {
                             Color.clear.frame(width: 18, height: 1)
-                            Text("结束")
+                            Text(s.endTimeLabel)
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -151,17 +162,17 @@ public struct EventEditorWindowView: View {
                 Divider().padding(.leading, 34)
 
                 formRow(icon: "bell") {
-                    Picker("提醒", selection: Binding(
+                    Picker("", selection: Binding(
                         get: { draft.alertMinutesBefore ?? -1 },
                         set: { draft.alertMinutesBefore = ($0 < 0 ? nil : $0) }
                     )) {
-                        Text("无提醒").tag(-1)
-                        Text("事件发生时").tag(0)
-                        Text("5 分钟前").tag(5)
-                        Text("15 分钟前").tag(15)
-                        Text("30 分钟前").tag(30)
-                        Text("1 小时前").tag(60)
-                        Text("1 天前").tag(1440)
+                        Text(s.alertNone).tag(-1)
+                        Text(s.alertAtTime).tag(0)
+                        Text(s.alert5m).tag(5)
+                        Text(s.alert15m).tag(15)
+                        Text(s.alert30m).tag(30)
+                        Text(s.alert1h).tag(60)
+                        Text(s.alert1d).tag(1440)
                     }
                     .labelsHidden()
                 }
@@ -169,7 +180,7 @@ public struct EventEditorWindowView: View {
                 Divider().padding(.leading, 34)
 
                 formRow(icon: "link") {
-                    TextField("URL（如会议链接）", text: $draft.urlString)
+                    TextField(s.urlPlaceholder, text: $draft.urlString)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                 }
@@ -200,31 +211,44 @@ public struct EventEditorWindowView: View {
                     )
             )
 
-            if let err = errorMessage {
-                Text(err)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.red)
+            if let err = saveServiceError?.message(in: store.settings.resolvedLanguage) ?? saveFallbackError {
+                HStack(spacing: 8) {
+                    Text(err)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if let tccErr = saveServiceError, tccErr.isTCCPermissionError {
+                        Button(s.openPrivacySettingsButton) {
+                            store.openSystemPrivacySettings(forReminders: tccErr.isRemindersPermissionError)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
             }
 
             HStack {
-                Text("更改将通过系统 EventKit 自动同步至所属账户")
+                Text(s.eventKitSyncHint)
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
                 Spacer()
             }
 
-            // Coral-red full-width action button matching Top Calendar s3.jpg
             Button {
                 Task {
                     let ok = await store.saveEditorDraft(draft)
                     if ok {
+                        saveServiceError = nil
+                        saveFallbackError = nil
                         onClose()
                     } else {
-                        errorMessage = store.statusBannerMessage
+                        saveServiceError = store.activeServiceError
+                        saveFallbackError = store.statusBannerMessage
                     }
                 }
             } label: {
-                Text(isEditingExisting ? "保存修改" : "创建")
+                Text(isEditingExisting ? s.saveChanges : s.create)
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -240,6 +264,7 @@ public struct EventEditorWindowView: View {
         }
         .padding(18)
         .frame(width: 386)
+        .environment(\.locale, store.settings.resolvedLanguage.locale)
         .onAppear {
             if draft.calendarID == nil || draft.calendarID?.isEmpty == true {
                 draft.calendarID = writableCalendars.first?.id
@@ -267,7 +292,8 @@ public struct EventEditorWindowView: View {
             referenceDate: store.now,
             selectedDate: store.selectedDate,
             defaultDurationMinutes: store.settings.defaultEventDurationMinutes,
-            availableCalendars: store.calendarSources.filter(\.isEditable)
+            availableCalendars: store.calendarSources.filter(\.isEditable),
+            language: store.settings.resolvedLanguage
         )
         draft.title = result.cleanTitle
         draft.isReminder = result.isReminder

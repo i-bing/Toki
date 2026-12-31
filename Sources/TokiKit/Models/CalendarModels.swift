@@ -234,16 +234,15 @@ public struct AgendaItem: Sendable, Equatable, Identifiable {
     }
 
     public var durationText: String {
-        if isAllDay { return "全天" }
-        if isReminder { return "待办" }
+        localizedDurationText(in: .zhHans)
+    }
+
+    public func localizedDurationText(in language: ResolvedLanguage) -> String {
+        let s = L10n.strings(for: language)
+        if isAllDay { return s.allDay }
+        if isReminder { return s.reminderShort }
         let minutes = max(Int(round(endDate.timeIntervalSince(startDate) / 60.0)), 0)
-        if minutes == 0 { return "" }
-        if minutes < 60 { return "\(minutes)分钟" }
-        let hours = minutes / 60
-        let rem = minutes % 60
-        if rem == 0 { return "\(hours)小时" }
-        if rem == 30 { return "\(hours).5小时" }
-        return "\(hours)小时\(rem)分"
+        return L10n.formatDuration(minutes: minutes, language: language)
     }
 
     public func isOngoing(at now: Date) -> Bool {
