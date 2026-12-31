@@ -84,6 +84,7 @@ open dist/Toki.app
 
 Planned next steps (tracked in **[`ROADMAP.md`](ROADMAP.md)**):
 
+- **AI Agent Attention & Bot Schedule Hub**: Persistent menu-bar approval & completion inbox for multi-agent workflows (**AGY / Antigravity**, **Orca**, **T3 Code**, **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**) with 1-click worktree window jump, statutory-workday-aware Bot schedules on the daily timeline, Meeting-Aware DND, and a built-in `Toki --mcp` server.
 - **Global & Historical Holidays**: Map subscribed macOS regional holiday calendars directly into month-grid subtitles for international locales, add regional holiday presets, and extend historical `holiday-cn` data back to `2015`.
 - **Recurring Event Authoring**: Native `EKRecurrenceRule` picker (`Daily` / `Weekly` / `Monthly` / `Yearly`) in the editor and natural-language quick entry.
 - **Attendees & Location Maps**: Meeting participant RSVP status badges (`EKParticipant`) and one-click Apple Maps launch in event details.
