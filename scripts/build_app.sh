@@ -5,8 +5,8 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 APP_NAME="Toki"
-APP_VERSION="${APP_VERSION:-0.0.2}"
-APP_BUILD="${APP_BUILD:-2}"
+APP_VERSION="${APP_VERSION:-0.0.3}"
+APP_BUILD="${APP_BUILD:-3}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
@@ -16,7 +16,9 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 echo "==> [1/4] Building ${APP_NAME} (Swift 6 Release)..."
 swift build -c release
 
-BIN_PATH="$(swift build -c release --show-bin-path)/${APP_NAME}"
+BIN_DIR="$(swift build -c release --show-bin-path)"
+BIN_PATH="${BIN_DIR}/${APP_NAME}"
+WIDGET_BIN_PATH="${BIN_DIR}/TokiWidgetExtension"
 if [[ ! -f "$BIN_PATH" ]]; then
     echo "Error: compiled binary not found at $BIN_PATH" >&2
     exit 1
@@ -28,6 +30,52 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR/Holidays"
 cp "$BIN_PATH" "$MACOS_DIR/${APP_NAME}"
 chmod +x "$MACOS_DIR/${APP_NAME}"
 cp -R "$ROOT_DIR/Sources/TokiKit/Resources/Holidays/"*.json "$RESOURCES_DIR/Holidays/"
+
+# Bundle WidgetKit .appex plugin when an Apple signing identity is provided or EMBED_WIDGET_APPEX=1
+SIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+if [[ ( "$SIGN_IDENTITY" != "-" || "${EMBED_WIDGET_APPEX:-0}" == "1" ) && -f "$WIDGET_BIN_PATH" ]]; then
+    echo "    Bundling TokiWidgetExtension.appex..."
+    WIDGET_APPEX="$CONTENTS_DIR/PlugIns/TokiWidgetExtension.appex"
+    mkdir -p "$WIDGET_APPEX/Contents/MacOS" "$WIDGET_APPEX/Contents/Resources/Holidays"
+    cp "$WIDGET_BIN_PATH" "$WIDGET_APPEX/Contents/MacOS/TokiWidgetExtension"
+    chmod +x "$WIDGET_APPEX/Contents/MacOS/TokiWidgetExtension"
+    cp -R "$ROOT_DIR/Sources/TokiKit/Resources/Holidays/"*.json "$WIDGET_APPEX/Contents/Resources/Holidays/"
+    cat > "$WIDGET_APPEX/Contents/Info.plist" << WPLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>Toki Widget</string>
+    <key>CFBundleExecutable</key>
+    <string>TokiWidgetExtension</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.yun.toki.widget</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>TokiWidgetExtension</string>
+    <key>CFBundlePackageType</key>
+    <string>XPC!</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${APP_VERSION}</string>
+    <key>CFBundleVersion</key>
+    <string>${APP_BUILD}</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Toki Widget 需要访问您的系统日历以在桌面小组件中显示当月日程与节假日。</string>
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key>
+        <string>com.apple.widgetkit-extension</string>
+    </dict>
+</dict>
+</plist>
+WPLIST
+fi
 
 echo "==> [3/4] Rendering AppIcon.icns..."
 ICONSET_TMP="$(mktemp -d "${TMPDIR:-/tmp}/toki-icon.XXXXXX")"
@@ -244,8 +292,8 @@ cat > "$CONTENTS_DIR/Info.plist" << PLIST
 </plist>
 PLIST
 
-echo "==> [4/4] Ad-hoc signing and verifying ${APP_BUNDLE}..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+echo "==> [4/4] Signing and verifying ${APP_BUNDLE} (identity: ${SIGN_IDENTITY})..."
+codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 codesign --verify --deep --strict "$APP_BUNDLE"
 
 echo "✓ Successfully built and verified: $APP_BUNDLE"

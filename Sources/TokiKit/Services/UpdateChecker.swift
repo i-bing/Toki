@@ -9,6 +9,7 @@ public enum UpdateCheckStatus: Sendable, Equatable {
 }
 
 public enum UpdateChecker {
+    public static let repositoryURL = URL(string: "https://github.com/i-bing/Toki")!
     private static let latestReleaseAPIURL = URL(string: "https://api.github.com/repos/i-bing/Toki/releases/latest")!
     private static let fallbackReleasesURL = URL(string: "https://github.com/i-bing/Toki/releases/latest")!
 
@@ -18,7 +19,7 @@ public enum UpdateChecker {
     }
 
     public static func currentAppVersion(bundle: Bundle = .main) -> String {
-        let raw = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.2"
+        let raw = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
         return cleanVersionString(raw)
     }
 
