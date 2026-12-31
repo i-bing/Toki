@@ -26,7 +26,7 @@ This document tracks planned features and architectural milestones for **Toki**,
 
 ### 4. Open-Source Distribution & Update Checks
 - [ ] **In-App GitHub Release Checker**: Lightweight on-demand "Check for Updates" button in `Settings → About` querying GitHub Releases API (zero background daemon or telemetry).
-- [ ] **Homebrew Tap / Cask**: Install and upgrade directly via `brew install --cask`.
+- [x] **Homebrew Tap / Cask**: Install and upgrade directly via `brew install --cask i-bing/tap/toki`.
 
 ### 5. macOS Desktop Widgets (`WidgetKit`)
 - [ ] **Companion Widget Extension**: Optional Xcode distribution target providing Small, Medium, and Large macOS desktop & Notification Center widgets (Month Grid + Lunar + Today's Agenda) while keeping the core menu bar binary lean.

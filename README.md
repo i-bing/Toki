@@ -32,6 +32,14 @@
 
 ## Installation
 
+### Install via Homebrew (Recommended)
+
+```bash
+brew install --cask i-bing/tap/toki
+```
+
+> The Homebrew Cask automatically clears macOS Gatekeeper quarantine attributes during installation, so `Toki.app` launches immediately without manual `xattr` commands.
+
 ### Download Prebuilt App
 
 Download `Toki-v0.0.2-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.

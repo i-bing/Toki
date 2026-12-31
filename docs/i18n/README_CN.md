@@ -32,6 +32,14 @@
 
 ## 安装与构建
 
+### 通过 Homebrew 安装（推荐）
+
+```bash
+brew install --cask i-bing/tap/toki
+```
+
+> 通过 Homebrew Cask 安装时会自动清除隔离属性，安装完成后可直接启动 `Toki.app`，无需手动执行 `xattr` 命令。
+
 ### 直接下载安装包
 
 前往 [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) 下载 `Toki-v0.0.2-macos-arm64.dmg`，打开后将 `Toki.app` 拖入 `Applications`（应用程序）目录即可。
