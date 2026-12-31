@@ -3,7 +3,7 @@
   <h1>Toki</h1>
   <p><b>A fast, native macOS menu bar calendar with lunar almanac, statutory holidays, natural-language entry, and one-click meeting join</b></p>
   <p>Toki means time, moments, and the rhythm of the seasons.</p>
-  <p>English · <a href="docs/i18n/README_CN.md">中文</a> · <a href="docs/i18n/README_TW.md">繁體</a> · <a href="docs/i18n/README_JA.md">日本語</a> · <a href="docs/i18n/README_KR.md">한국어</a> · <a href="docs/i18n/README_DE.md">Deutsch</a> · <a href="docs/i18n/README_FR.md">Français</a> · <a href="docs/i18n/README_PL.md">Polski</a> · <a href="docs/i18n/README_PT-BR.md">Português</a> · <a href="docs/i18n/README_UA.md">Українська</a> · <a href="docs/i18n/README_RU.md">Русский</a></p>
+  <p>English · <a href="docs/i18n/README_CN.md">中文</a> · <a href="docs/i18n/README_TW.md">繁體</a> · <a href="docs/i18n/README_JA.md">日本語</a> · <a href="docs/i18n/README_KR.md">한국어</a> · <a href="docs/i18n/README_DE.md">Deutsch</a> · <a href="docs/i18n/README_FR.md">Français</a> · <a href="docs/i18n/README_ES.md">Español</a> · <a href="docs/i18n/README_PL.md">Polski</a> · <a href="docs/i18n/README_PT-BR.md">Português</a> · <a href="docs/i18n/README_UA.md">Українська</a> · <a href="docs/i18n/README_RU.md">Русский</a></p>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
