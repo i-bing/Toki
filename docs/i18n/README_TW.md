@@ -4,6 +4,7 @@
   <p><b>原生輕量 macOS 狀態列行事曆與行程中樞：農曆萬年曆、法定調休角標、自然語言速記與一鍵入會</b></p>
   <p><i>源自古漢字「時」（四時節氣與當下時刻），讀音亦如鐘錶清脆的 Tick-Tock 滴答聲。</i></p>
   <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · 繁體 · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+  <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## 核心特性
 
-- **原生雙向同步，100% 本機零追蹤**：直接透過系統 `EventKit` 讀寫 macOS 已登入的 iCloud、Google、Outlook/Exchange、飛書、企業信箱行事曆（`EKEvent`）與 Apple 提醒事項（`EKReminder`），無需額外登入帳號，不傳送任何雲端遙測資料。
+- **原生雙向同步，100% 本機零追蹤**：直接銜接系統行事曆與 Apple 提醒事項，讀寫 macOS 已登入的 iCloud、Google、Outlook/Exchange、飛書、企業信箱行事曆與提醒事項，無需額外登入帳號，不傳送任何雲端遙測資料。
 - **農曆萬年曆與節氣假日**：內建農曆、天干地支生肖（如 `丙午馬年`）、Jean Meeus 天文演算法二十四節氣，以及 `2015–2027` 法定休假（`休`）/ 補班（`班`）角標，支援於偏好設定中一鍵同步最新 `holiday-cn` 資料。
 - **視訊會議一鍵加入**：自動辨識行程地點與備註中的 **騰訊會議、飛書會議、釘釘會議、Zoom、Microsoft Teams、Google Meet、Webex** 連結，並直接顯示一鍵 `[加入]` 按鈕（按 `J` 鍵即可秒進下一場會議）。
 - **中英雙語自然語言速記**：按 `N` 展開速記列，即時標示日期、時段與目標行事曆／提醒事項列表：

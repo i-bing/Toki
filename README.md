@@ -4,6 +4,7 @@
   <p><b>A fast, native macOS menu bar calendar with lunar almanac, statutory holidays, natural-language entry, and one-click meeting join</b></p>
   <p><i>Named after the classical East Asian word for time and seasonal rhythm — and echoing the crisp tick-tock of a clock.</i></p>
   <p>English · <a href="docs/i18n/README_CN.md">中文</a> · <a href="docs/i18n/README_TW.md">繁體</a> · <a href="docs/i18n/README_JA.md">日本語</a> · <a href="docs/i18n/README_KR.md">한국어</a> · <a href="docs/i18n/README_DE.md">Deutsch</a> · <a href="docs/i18n/README_FR.md">Français</a> · <a href="docs/i18n/README_ES.md">Español</a> · <a href="docs/i18n/README_PL.md">Polski</a> · <a href="docs/i18n/README_PT-BR.md">Português</a> · <a href="docs/i18n/README_UA.md">Українська</a> · <a href="docs/i18n/README_RU.md">Русский</a></p>
+  <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -21,14 +22,14 @@
 
 ## Features
 
-- **100% Local Two-Way Sync & Recurrence**: Connects directly to macOS `EventKit` to display, create, edit, and toggle events (`EKEvent`, including native `EKRecurrenceRule` daily/weekday/weekly/biweekly/monthly/yearly schedules) and Apple Reminders (`EKReminder`) across iCloud, Google, Outlook/Exchange, Lark/Feishu, and CalDAV — no account sign-in and zero telemetry.
+- **100% Local Two-Way Sync & Recurrence**: Connects directly to Apple Calendar and Reminders to display, create, edit, and toggle events (including daily, weekday, weekly, biweekly, monthly, and yearly recurring schedules) and reminders across iCloud, Google, Outlook/Exchange, Lark/Feishu, and CalDAV — no account sign-in and zero telemetry.
 - **17-Country Statutory Holidays, Lunar Almanac & Solar Terms**: Built-in offline public holiday schedules for 17 countries & regions (US, UK, CA, AU, DE, FR, ES, PL, BR, JP, KR, SG, CN, HK, TW, UA, RU) with localized off-day / make-up workday badges, 1970–2100 algorithmic fallback, one-click per-region online updates, and optional Chinese lunar calendar & 24 solar terms.
-- **One-Click Video Meeting Join, Attendee RSVP & Apple Maps**: Automatically extracts **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu, and DingTalk** links (`J` shortcut joins your next upcoming meeting), displays organizer & attendee RSVP statuses (`EKParticipant`), and opens physical event addresses in Apple Maps with one click.
+- **One-Click Video Meeting Join, Attendee RSVP & Apple Maps**: Automatically extracts **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu, and DingTalk** links (`J` shortcut joins your next upcoming meeting), displays organizer & attendee RSVP statuses, and opens physical event addresses in Apple Maps with one click.
 - **Natural-Language Quick Entry**: Press `N` to schedule single or recurring events and reminders in natural language (English and Chinese supported) with live token highlighting:
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
   - `Standup every weekday at 9:30am /work`
   - `!todo Submit weekly release notes tomorrow at 17:30`
-- **Desktop Widgets, Multi-Timezone Clock & Vibrancy UI**: Built-in Small / Medium / Large ambient Desktop Widgets (plus a `WidgetKit` extension target), multi-timezone status-bar clock tokens (`HH:mm | HH:mm@UTC 'UTC'`), next-meeting countdown, 5 translucent vibrancy materials (`Ultra Thin` to `Opaque`), adaptive Light/Dark mode, two-finger horizontal trackpad swipe, pinning to desktop, one-click GitHub Release update check, and `toki://` URL automation (`open toki://today` or `open toki://date/2026-12-31`).
+- **Desktop Widgets, Multi-Timezone Clock & Vibrancy UI**: Built-in Small / Medium / Large desktop widgets, multi-timezone status-bar clock tokens (`HH:mm | HH:mm@UTC 'UTC'`), next-meeting countdown, 5 translucent vibrancy materials (`Ultra Thin` to `Opaque`), adaptive Light/Dark mode, two-finger horizontal trackpad swipe, pinning to desktop, one-click GitHub Release update check, and `toki://` URL automation (`open toki://today` or `open toki://date/2026-12-31`).
 - **12 Built-in UI Languages**: Instant zero-restart language switching in `Settings → General → Language` across **English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Polish, Portuguese (Brazil), Ukrainian, and Russian** (with automatic `System Default` detection).
 - **Native macOS Experience & Offline Privacy**: Designed specifically for macOS with adaptive Light and Dark appearance, translucent menu-bar panels, and desktop widgets that feel right at home on your Mac — 100% local-first with no account required, no cloud lock-in, and zero tracking.
 

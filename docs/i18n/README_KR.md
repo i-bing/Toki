@@ -4,6 +4,7 @@
  <p><b>음력 만세력, 절기·공휴일 배지, 자연어 빠른 입력 및 원클릭 화상 회의 참여를 지원하는 초경량 네이티브 macOS 메뉴 막대 캘린더</b></p>
   <p><i>시간과 사계절의 리듬을 뜻하는 고전 한자 「時」에서 유래했으며, 시계의 경쾌한 Tick-Tock 똑딱 소리를 닮았습니다.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · 한국어 · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## 주요 기능
 
-- **100% 로컬 양방향 동기화**: macOS 기본 `EventKit`을 통해 iCloud, Google, Outlook/Exchange, Feishu/Lark, CalDAV 일정(`EKEvent`)과 Apple 미리 알림(`EKReminder`)을 별도 로그인이나 원격 추적 없이 로컬에서 직접 동기화합니다.
+- **100% 로컬 양방향 동기화**: Apple 캘린더 및 미리 알림과 직접 연동하여 iCloud, Google, Outlook/Exchange, Feishu/Lark, CalDAV 일정과 미리 알림을 별도 로그인이나 원격 추적 없이 로컬에서 동기화합니다.
 - **음력 만세력·24절기·휴일 배지**: 음력 날짜, 천간·지지 띠, Jean Meeus 천문 알고리즘 기반 24절기 및 `2015–2027` 법정 휴일 / 대체 근무일 배지를 내장하며, 설정에서 원클릭 온라인 갱신을 지원합니다.
 - **원클릭 화상 회의 참여**: 일정 장소 및 메모에서 **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark, DingTalk** 링크를 자동 감지하여 즉시 `[참여]` 버튼을 표시합니다(`J` 키로 다음 회의 바로 입장).
 - **자연어 빠른 일정 입력**: `N` 키를 눌러 영어 또는 중국어 자연어로 일정과 할 일을 실시간 토큰 미리보기와 함께 생성할 수 있습니다:

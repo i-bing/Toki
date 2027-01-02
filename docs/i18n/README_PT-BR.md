@@ -4,6 +4,7 @@
  <p><b>Calendário nativo e rápido na barra de menus do macOS com almanaque lunar, feriados, entrada em linguagem natural e acesso a reuniões com um clique</b></p>
   <p><i>Inspirado na palavra clássica do Leste Asiático para o tempo e o ritmo das quatro estações — ecoando também o nítido tique-taque de um relógio.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · Português · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Recursos
 
-- **Sincronização bidirecional 100% local**: Conecta-se diretamente ao `EventKit` do macOS para exibir, criar e editar eventos (`EKEvent`) e Lembretes da Apple (`EKReminder`) do iCloud, Google, Outlook/Exchange, Feishu/Lark e CalDAV — sem login externo e com zero telemetria.
+- **Sincronização bidirecional 100% local**: Conecta-se diretamente ao Calendário e Lembretes da Apple para exibir, criar e editar eventos e lembretes do iCloud, Google, Outlook/Exchange, Feishu/Lark e CalDAV — sem login externo e com zero telemetria.
 - **Almanaque lunar, termos solares e feriados**: Calendário lunar integrado, ciclo sexagesimal e zodíaco, 24 termos solares calculados pelos algoritmos astronômicos de Jean Meeus e indicadores de feriados / dias úteis compensados para `2015–2027` (com atualização online via `holiday-cn` em um clique).
 - **Entrar em reuniões com um clique**: Detecta automaticamente links do **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark e DingTalk** no local ou nas notas do evento e exibe um botão instantâneo `[Entrar]` (atalho `J` para a próxima reunião).
 - **Entrada rápida em linguagem natural**: Pressione `N` para criar compromissos ou lembretes em inglês ou chinês com pré-visualização em tempo real:

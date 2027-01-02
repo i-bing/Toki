@@ -4,6 +4,7 @@
   <p><b>Calendario nativo y ultraligero en la barra de menús de macOS con almanaque lunar, días festivos, entrada en lenguaje natural y acceso a reuniones en un clic</b></p>
   <p><i>Inspirado en la palabra clásica de Asia Oriental para el tiempo y el ritmo de las cuatro estaciones, evocando además el nítido tic-tac de un reloj.</i></p>
   <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · Español · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+  <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Características
 
-- **Sincronización bidireccional 100 % local**: Se conecta directamente con `EventKit` de macOS para mostrar, crear, editar y completar eventos (`EKEvent`) y Recordatorios de Apple (`EKReminder`) en iCloud, Google, Outlook/Exchange, Lark/Feishu y CalDAV, sin inicio de sesión externo y con cero telemetría.
+- **Sincronización bidireccional 100 % local**: Se conecta directamente con Calendario y Recordatorios de Apple para mostrar, crear, editar y completar eventos y recordatorios en iCloud, Google, Outlook/Exchange, Lark/Feishu y CalDAV, sin inicio de sesión externo y con cero telemetría.
 - **Almanaque lunar, términos solares y días festivos**: Superposición opcional del calendario lunar, ciclo sexagesimal y signo zodiacal, 24 términos solares calculados mediante las fórmulas astronómicas de Jean Meeus e insignias oficiales de días libres y laborables para `2015–2027` integradas sin conexión (con sincronización en línea de `holiday-cn` en un clic).
 - **Acceso a videollamadas en un clic**: Detecta automáticamente enlaces de **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu y DingTalk** en la ubicación o en las notas y muestra un botón inmediato `[Unirse]` (pulsa `J` para entrar a la próxima reunión).
 - **Entrada rápida en lenguaje natural**: Pulsa `N` para crear eventos o recordatorios en lenguaje natural (compatible con inglés y chino) con resaltado de etiquetas en vivo:

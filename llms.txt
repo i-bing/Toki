@@ -1,7 +1,7 @@
 # Toki
 
 > Named after the classical East Asian word for time and seasonal rhythm — echoing the crisp tick-tock of a clock. A native macOS menu bar calendar and desktop widget app featuring global public holidays, Chinese lunar almanac & 24 solar terms, bilingual natural-language quick entry, two-way Apple Calendar & Reminders sync, and one-click video meeting join — 100% offline and privacy-first.
-> Author: **Yun** (`https://i-bing.github.io`) · Repository: `https://github.com/i-bing/Toki`
+> Author: **Yun** (`https://gophers.work`) · Product Page: `https://gophers.work/toki/` · Repository: `https://github.com/i-bing/Toki`
 
 ## System Requirements
 
@@ -43,5 +43,6 @@
 - **Repository**: https://github.com/i-bing/Toki
 - **Releases**: https://github.com/i-bing/Toki/releases
 - **Homebrew Tap**: https://github.com/i-bing/homebrew-tap
-- **Author Website**: https://i-bing.github.io
+- **Product Page**: https://gophers.work/toki/ (中文: https://gophers.work/zh/toki/)
+- **Author Website**: https://gophers.work
 - **Docs**: [README.md](README.md) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)

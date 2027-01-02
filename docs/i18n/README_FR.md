@@ -4,6 +4,7 @@
  <p><b>Calendrier natif ultra-léger dans la barre des menus macOS avec almanach lunaire, jours fériés, saisie en langage naturel et accès aux réunions en un clic</b></p>
   <p><i>Issu du mot classique d'Asie de l'Est désignant le temps et le rythme des quatre saisons — tout en évoquant le tic-tac précis d'une horloge.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · Français · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Fonctionnalités
 
-- **Synchronisation bidirectionnelle 100 % locale** : Se connecte directement à `EventKit` de macOS pour afficher, créer et modifier vos événements (`EKEvent`) et Rappels Apple (`EKReminder`) sur iCloud, Google, Outlook/Exchange, Feishu/Lark et CalDAV — sans compte externe ni télémétrie.
+- **Synchronisation bidirectionnelle 100 % locale** : Se connecte directement à Calendrier et Rappels Apple pour afficher, créer et modifier vos événements et rappels sur iCloud, Google, Outlook/Exchange, Feishu/Lark et CalDAV — sans compte externe ni télémétrie.
 - **Almanach lunaire, termes solaires et jours fériés** : Calendrier lunaire intégré, cycle sexagésimal et zodiaque, 24 termes solaires calculés via les algorithmes astronomiques de Jean Meeus, ainsi que les badges officiels de congés et jours travaillés pour `2015–2027` (avec synchronisation `holiday-cn` en un clic).
 - **Rejoindre une réunion vidéo en un clic** : Détecte automatiquement les liens **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark et DingTalk** dans le lieu ou les notes et affiche un bouton `[Rejoindre]` immédiat (touche `J` pour la prochaine réunion).
 - **Saisie rapide en langage naturel** : Appuyez sur `N` pour ajouter un événement ou un rappel en anglais ou en chinois avec aperçu instantané des jetons :

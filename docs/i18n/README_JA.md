@@ -4,6 +4,7 @@
  <p><b>旧暦・二十四節気・祝日表示・ワンクリック会議参加を備えた高速ネイティブ macOS メニューバーカレンダー</b></p>
   <p><i>古典の「時」（四季の移ろいと今の瞬間）に由来し、時計の軽やかな Tick-Tock（チクタク）の響きも重ねています。</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · 日本語 · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## 主な特徴
 
-- **100% ローカル双方向同期（テレメトリなし）**：macOS 標準の `EventKit` を通じて、iCloud、Google、Outlook/Exchange、Feishu/Lark、CalDAV のカレンダー予定（`EKEvent`）および Apple リマインダー（`EKReminder`）を直接読み書きします。外部アカウント登録やクラウド送信は一切ありません。
+- **100% ローカル双方向同期（テレメトリなし）**：Apple カレンダーおよびリマインダーと直接連携し、iCloud、Google、Outlook/Exchange、Feishu/Lark、CalDAV の予定とリマインダーを読み書きします。外部アカウント登録やクラウド送信は一切ありません。
 - **旧暦・干支・二十四節気・法定休日バッジ**：旧暦、干支・十二支、Jean Meeus 天文アルゴリズムによる二十四節気、中国国務院の法定休日・振替出勤日バッジを内蔵（`2015–2027` オフライン同梱、設定から `holiday-cn` のワンクリック更新に対応）。
 - **ビデオ会議へワンクリック参加**：予定の場所やメモから **Zoom、Microsoft Teams、Google Meet、Webex、Tencent Meeting、Feishu/Lark、DingTalk** の会議 URL を自動検出し、`[参加]` ボタンを表示します（`J` キーで次の会議に即参加）。
 - **自然言語クイック入力**：`N` キーを押して英語または中国語の自然文で予定・リマインダーを素早く登録できます：

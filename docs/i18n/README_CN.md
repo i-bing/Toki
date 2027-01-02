@@ -4,6 +4,7 @@
   <p><b>原生轻量 macOS 状态栏日历与日程中枢：农历万年历、法定调休角标、自然语言速记与一键入会</b></p>
   <p><i>源自汉字「時」（四时节气与当下时刻），读音亦如钟表清脆的 Tick-Tock 滴答声。</i></p>
   <p><a href="../../README.md">English</a> · 中文 · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+  <a href="https://gophers.work/zh/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Fzh%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -21,14 +22,14 @@
 
 ## 核心特性
 
-- **原生双向同步与重复日程**：直接通过系统 `EventKit` 读写 macOS 已登录的 iCloud、Google、Outlook/Exchange、飞书、企业邮箱日历（`EKEvent`，支持每天 / 工作日 / 每周 / 每两周 / 每月 / 每年原生 `EKRecurrenceRule` 重复规则）与苹果提醒事项（`EKReminder`），无需额外登录账号，零云端追踪。
+- **原生双向同步与重复日程**：直接衔接系统日历与苹果提醒事项，读写 macOS 已登录的 iCloud、Google、Outlook/Exchange、飞书、企业邮箱日历（支持每天 / 工作日 / 每周 / 每两周 / 每月 / 每年重复规则）与待办清单，无需额外登录账号，零云端追踪。
 - **全球 17 国/地区法定放假、中式万年历与节气**：内置 17 个国家/地区（中国大陆、香港、台湾、日本、韩国、新加坡、美、加、英、澳、德、法、西、波、巴、乌、俄）离线法定节假日数据包、12 语种休/班角标、1970–2100 本地历法推算与按地区一键在线热更新，并与农历、天干地支及二十四节气自由解耦组合。
-- **国内外会议一键入会、参会人状态与地图跳转**：自动识别 **腾讯会议、飞书会议、钉钉会议、Zoom、Microsoft Teams、Google Meet、Webex** 链接渲染一键 `[加入]` 按钮（按 `J` 秒进下一场会议）；详情卡片展示组织者及参会人接受/待定/拒绝状态（`EKParticipant`），点击线下地址一键跳转 Apple 地图。
+- **国内外会议一键入会、参会人状态与地图跳转**：自动识别 **腾讯会议、飞书会议、钉钉会议、Zoom、Microsoft Teams、Google Meet、Webex** 链接渲染一键 `[加入]` 按钮（按 `J` 秒进下一场会议）；详情卡片展示组织者及参会人接受/待定/拒绝状态，点击线下地址一键跳转 Apple 地图。
 - **中英双语自然语言速记（含周期识别）**：按 `N` 呼出速记栏，实时高亮解析日期、时间段、重复周期与目标日历/提醒列表：
   - `每周五 15:00-16:00 架构评审 /工作`
   - `!待办 后天 下午3点半 提交周报`
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
-- **桌面小组件、多时区状态栏与毛玻璃交互**：内置大 / 中 / 小三档免证书桌面常驻小组件（同时提供 `WidgetKit` 扩展 Target）；支持状态栏多时区时钟格式（`HH:mm | HH:mm@UTC 'UTC'`）与下一场会议倒计时、5 档毛玻璃材质、深浅色自适应、双指轻扫切月、桌面置顶钉住、「关于」页一键检查更新及 `toki://` URL Scheme 跳转。
+- **桌面小组件、多时区状态栏与毛玻璃交互**：内置大 / 中 / 小三档免证书桌面常驻小组件；支持状态栏多时区时钟格式（`HH:mm | HH:mm@UTC 'UTC'`）与下一场会议倒计时、5 档毛玻璃材质、深浅色自适应、双指轻扫切月、桌面置顶钉住、「关于」页一键检查更新及 `toki://` URL Scheme 跳转。
 - **12 国界面语言实时秒切**：在 `偏好设置 → 通用 → 界面语言` 中支持免重启实时切换 **简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、Español、Polski、Português (Brasil)、Українська、Русский**（默认自动跟随系统语言）。
 - **原生 macOS 质感与纯本地隐私保护**：专为 macOS 菜单栏与桌面小组件体验打磨，自然融入系统深浅色外观与触控板手势；100% 纯离线本地运行，无需注册任何第三方账号，直接衔接系统自带日历与提醒事项。
 

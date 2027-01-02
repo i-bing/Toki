@@ -4,6 +4,7 @@
  <p><b>Schneller, nativer macOS-Menüleistenkalender mit Mondkalender, Feiertags-Badges, natürlicher Spracheingabe und Ein-Klick-Meeting-Beitritt</b></p>
   <p><i>Benannt nach dem klassischen ostasiatischen Wort für Zeit und den Rhythmus der vier Jahreszeiten — und anklingend an das klare Tick-Tack einer Uhr.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · Deutsch · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Funktionen
 
-- **100 % lokale Zwei-Wege-Synchronisierung**: Verbindet sich direkt mit macOS `EventKit`, um Termine (`EKEvent`) und Apple Erinnerungen (`EKReminder`) über iCloud, Google, Outlook/Exchange, Feishu/Lark und CalDAV anzuzeigen und zu bearbeiten — ohne Cloud-Login und komplett ohne Telemetrie.
+- **100 % lokale Zwei-Wege-Synchronisierung**: Verbindet sich direkt mit Apple Kalender und Erinnerungen, um Termine und Erinnerungen über iCloud, Google, Outlook/Exchange, Feishu/Lark und CalDAV anzuzeigen und zu bearbeiten — ohne Cloud-Login und komplett ohne Telemetrie.
 - **Mondkalender, 24 Sonnenbegriffe & Feiertage**: Integrierter chinesischer Mondkalender, Tierkreiszeichen, astronomische Berechnung der 24 Sonnenbegriffe nach Jean Meeus sowie offizielle Feiertags- und Ausgleichsarbeitstags-Badges für `2015–2027` (inkl. Ein-Klick-Online-Sync über `holiday-cn`).
 - **Meeting-Beitritt mit einem Klick**: Erkennt automatisch Konferenzlinks von **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark und DingTalk** in Ort oder Notizen und blendet direkt eine `[Beitreten]`-Schaltfläche ein (`J` tritt dem nächsten Meeting sofort bei).
 - **Schnelleingabe in natürlicher Sprache**: Drücke `N`, um Termine oder Erinnerungen auf Englisch oder Chinesisch mit Live-Token-Vorschau anzulegen:

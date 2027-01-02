@@ -4,6 +4,7 @@
  <p><b>Быстрый нативный календарь в строке меню macOS с лунным календарём, метками праздников, вводом на естественном языке и подключением к встречам в один клик</b></p>
   <p><i>Происходит от классического восточноазиатского слова, обозначающего время и ритм четырёх сезонов, и перекликается с чётким тик-так часов.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · Русский</p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Возможности
 
-- **100% локальная двусторонняя синхронизация**: Напрямую использует системный `EventKit` macOS для чтения, создания и редактирования событий (`EKEvent`) и Напоминаний Apple (`EKReminder`) из iCloud, Google, Outlook/Exchange, Feishu/Lark и CalDAV — без облачной регистрации и без какой-либо телеметрии.
+- **100% локальная двусторонняя синхронизация**: Напрямую интегрируется с Календарём и Напоминаниями Apple для чтения, создания и редактирования событий и напоминаний из iCloud, Google, Outlook/Exchange, Feishu/Lark и CalDAV — без облачной регистрации и без какой-либо телеметрии.
 - **Лунный календарь, солнечные сезоны и праздники**: Встроенный лунный календарь, знаки зодиака, 24 солнечных сезона по астрономическим алгоритмам Жана Меуса, а также метки официальных выходных и рабочих переносов на `2015–2027` годы с обновлением `holiday-cn` в один клик.
 - **Подключение к видеовстречам в один клик**: Автоматически распознаёт ссылки **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark и DingTalk** в поле места или заметок и выводит кнопку `[Войти]` (клавиша `J` мгновенно открывает ближайшую встречу).
 - **Быстрый ввод на естественном языке**: Нажмите `N`, чтобы добавить событие или задачу на английском или китайском языке с мгновенной подсветкой распознанных параметров:

@@ -4,6 +4,7 @@
  <p><b>Szybki, natywny kalendarz w pasku menu macOS z kalendarzem księżycowym, oznaczeniami świąt, wpisywaniem w języku naturalnym i dołączaniem do spotkań jednym kliknięciem</b></p>
   <p><i>Nazwa pochodzi od klasycznego wschodnioazjatyckiego słowa oznaczającego czas i rytm czterech pór roku — i przywodzi na myśl wyraźne tik-tak zegara.</i></p>
  <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · Polski · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
+ <a href="https://gophers.work/toki/"><img src="https://img.shields.io/badge/website-gophers.work%2Ftoki-EA5445?style=flat-square" alt="Website"></a>
  <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
  <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -19,7 +20,7 @@
 
 ## Funkcje
 
-- **100% lokalna synchronizacja dwukierunkowa**: Łączy się bezpośrednio z systemowym `EventKit` w macOS, obsługując wydarzenia (`EKEvent`) oraz Przypomnienia Apple (`EKReminder`) z iCloud, Google, Outlook/Exchange, Feishu/Lark i CalDAV — bez logowania do chmury i bez telemetrii.
+- **100% lokalna synchronizacja dwukierunkowa**: Łączy się bezpośrednio z systemowym Kalendarzem i Przypomnieniami Apple, obsługując wydarzenia i przypomnienia z iCloud, Google, Outlook/Exchange, Feishu/Lark i CalDAV — bez logowania do chmury i bez telemetrii.
 - **Kalendarz księżycowy i dni ustawowo wolne**: Wbudowany kalendarz księżycowy, znaki zodiaku, 24 okresy słoneczne obliczane algorytmem astronomicznym Jeana Meeusa oraz oznaczenia dni wolnych i odrabianych na lata `2015–2027` (z aktualizacją online `holiday-cn` jednym kliknięciem).
 - **Dołączanie do wideospotkań jednym kliknięciem**: Automatycznie wykrywa linki do **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Feishu/Lark oraz DingTalk** w lokalizacji lub notatkach i wyświetla przycisk `[Dołącz]` (skrót `J` otwiera najbliższe spotkanie).
 - **Szybkie dodawanie w języku naturalnym**: Naciśnij `N`, aby błyskawicznie dodać wydarzenie lub zadanie po angielsku lub chińsku z podglądem rozpoznanych tokenów:
