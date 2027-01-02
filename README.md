@@ -2,7 +2,7 @@
   <img src="docs/images/icon.png" width="120" alt="Toki" />
   <h1>Toki</h1>
   <p><b>A fast, native macOS menu bar calendar with lunar almanac, statutory holidays, natural-language entry, and one-click meeting join</b></p>
-  <p>Toki means time, moments, and the rhythm of the seasons.</p>
+  <p><i>Named after the classical East Asian word for time and seasonal rhythm — and echoing the crisp tick-tock of a clock.</i></p>
   <p>English · <a href="docs/i18n/README_CN.md">中文</a> · <a href="docs/i18n/README_TW.md">繁體</a> · <a href="docs/i18n/README_JA.md">日本語</a> · <a href="docs/i18n/README_KR.md">한국어</a> · <a href="docs/i18n/README_DE.md">Deutsch</a> · <a href="docs/i18n/README_FR.md">Français</a> · <a href="docs/i18n/README_ES.md">Español</a> · <a href="docs/i18n/README_PL.md">Polski</a> · <a href="docs/i18n/README_PT-BR.md">Português</a> · <a href="docs/i18n/README_UA.md">Українська</a> · <a href="docs/i18n/README_RU.md">Русский</a></p>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
@@ -16,6 +16,8 @@
 <p align="center">
   <img src="docs/images/preview.png" width="900" alt="Toki Light and Dark Mode Preview" />
 </p>
+
+> **Why "Toki"?** *Toki* comes from the classical word for **time, moments, and the rhythm of the four seasons**, while phonetically echoing the crisp ***tick-tock*** of a clock in English. It reflects a simple goal: stay quietly in your menu bar for the moments you check ten times a day, and get out of your way the instant you're done.
 
 ## Features
 

@@ -2,7 +2,7 @@
   <img src="../images/icon.png" width="120" alt="Toki" />
   <h1>Toki</h1>
   <p><b>原生轻量 macOS 状态栏日历与日程中枢：农历万年历、法定调休角标、自然语言速记与一键入会</b></p>
-  <p>Toki 源自汉字「時 / 时」，寓意时刻与四时节气。</p>
+  <p><i>源自汉字「時」（四时节气与当下时刻），读音亦如钟表清脆的 Tick-Tock 滴答声。</i></p>
   <p><a href="../../README.md">English</a> · 中文 · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · <a href="README_ES.md">Español</a> · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>
@@ -16,6 +16,8 @@
 <p align="center">
   <img src="../images/preview_cn.png" width="900" alt="Toki 浅色与深色模式预览" />
 </p>
+
+> **名字由来**：**Toki** 源自古汉字**「時」**（《说文解字》：“時，四时也”，从日从寺，古人测日影以定四时节气，恰合日历中的农历与二十四节气）；同时读音上又跨语言呼应英文钟表秒针跳动的 **Tick-Tock** 滴答声——寓意顺应四时节气，抬眼看清当下每一刻，用完即安静隐身。
 
 ## 核心特性
 

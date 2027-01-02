@@ -2,7 +2,7 @@
   <img src="../images/icon.png" width="120" alt="Toki" />
   <h1>Toki</h1>
   <p><b>Calendario nativo y ultraligero en la barra de menús de macOS con almanaque lunar, días festivos, entrada en lenguaje natural y acceso a reuniones en un clic</b></p>
-  <p>Toki significa el tiempo, los instantes y el ritmo de las estaciones.</p>
+  <p><i>Inspirado en la palabra clásica de Asia Oriental para el tiempo y el ritmo de las cuatro estaciones, evocando además el nítido tic-tac de un reloj.</i></p>
   <p><a href="../../README.md">English</a> · <a href="README_CN.md">中文</a> · <a href="README_TW.md">繁體</a> · <a href="README_JA.md">日本語</a> · <a href="README_KR.md">한국어</a> · <a href="README_DE.md">Deutsch</a> · <a href="README_FR.md">Français</a> · Español · <a href="README_PL.md">Polski</a> · <a href="README_PT-BR.md">Português</a> · <a href="README_UA.md">Українська</a> · <a href="README_RU.md">Русский</a></p>
   <a href="https://github.com/i-bing/Toki/stargazers"><img src="https://img.shields.io/github/stars/i-bing/Toki?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/i-bing/Toki/releases"><img src="https://img.shields.io/github/v/release/i-bing/Toki?label=version&style=flat-square" alt="Version"></a>

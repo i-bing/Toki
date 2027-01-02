@@ -1,6 +1,6 @@
 # Toki
 
-> A native macOS menu bar calendar and desktop widget app featuring global public holidays, Chinese lunar almanac & 24 solar terms, bilingual natural-language quick entry, two-way Apple Calendar & Reminders sync, and one-click video meeting join — 100% offline and privacy-first.
+> Named after the classical East Asian word for time and seasonal rhythm — echoing the crisp tick-tock of a clock. A native macOS menu bar calendar and desktop widget app featuring global public holidays, Chinese lunar almanac & 24 solar terms, bilingual natural-language quick entry, two-way Apple Calendar & Reminders sync, and one-click video meeting join — 100% offline and privacy-first.
 > Author: **Yun** (`https://i-bing.github.io`) · Repository: `https://github.com/i-bing/Toki`
 
 ## System Requirements
