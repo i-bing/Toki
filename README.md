@@ -22,7 +22,7 @@
 ## Features
 
 - **100% Local Two-Way Sync & Recurrence**: Connects directly to macOS `EventKit` to display, create, edit, and toggle events (`EKEvent`, including native `EKRecurrenceRule` daily/weekday/weekly/biweekly/monthly/yearly schedules) and Apple Reminders (`EKReminder`) across iCloud, Google, Outlook/Exchange, Lark/Feishu, and CalDAV — no account sign-in and zero telemetry.
-- **Global Holidays, Lunar Almanac & Solar Terms**: Automatically maps subscribed macOS regional holiday calendars (US, Japan, UK, Germany, etc.) into month-grid cell subtitles, alongside optional Chinese lunar calendar overlay, Sexagenary cycle & zodiac year, 24 solar terms calculated via Jean Meeus astronomical formulas, and statutory off-day / make-up workday badges (`2015–2027` bundled offline, plus one-click `holiday-cn` online sync).
+- **17-Country Statutory Holidays, Lunar Almanac & Solar Terms**: Built-in offline public holiday schedules for 17 countries & regions (US, UK, CA, AU, DE, FR, ES, PL, BR, JP, KR, SG, CN, HK, TW, UA, RU) with localized off-day / make-up workday badges, 1970–2100 algorithmic fallback, one-click per-region online updates, and optional Chinese lunar calendar & 24 solar terms.
 - **One-Click Video Meeting Join, Attendee RSVP & Apple Maps**: Automatically extracts **Zoom, Microsoft Teams, Google Meet, Webex, Tencent Meeting, Lark/Feishu, and DingTalk** links (`J` shortcut joins your next upcoming meeting), displays organizer & attendee RSVP statuses (`EKParticipant`), and opens physical event addresses in Apple Maps with one click.
 - **Natural-Language Quick Entry**: Press `N` to schedule single or recurring events and reminders in natural language (English and Chinese supported) with live token highlighting:
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
@@ -47,7 +47,7 @@ brew install --cask i-bing/tap/toki
 
 ### Download Prebuilt App
 
-Download `Toki-v0.0.3-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
+Download `Toki-v0.1.0-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
 
 > Because `Toki.app` uses ad-hoc code signing without a paid Apple Developer ID, run `xattr -cr /Applications/Toki.app` once if macOS Gatekeeper prompts on first launch.
 

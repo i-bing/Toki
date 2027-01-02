@@ -23,19 +23,9 @@ public struct TokiWidgetSnapshotData: Sendable {
         let firstWeekday = store.settings.firstWeekday
         let showLunar = store.settings.showLunar
         let showHolidays = store.settings.showHolidaysAndSolarTerms
+        let holidayRegion = store.settings.resolvedHolidayRegion
 
-        let todayAlmanac = store.almanac.dayInfo(
-            for: todayStart,
-            isCurrentMonth: true,
-            showLunar: showLunar,
-            showHolidaysAndTerms: showHolidays,
-            language: lang
-        ).applyingExternalHoliday(
-            store.externalHolidaysByDay[todayStart],
-            language: lang,
-            showLunar: showLunar,
-            showHolidays: showHolidays
-        )
+        let todayAlmanac = store.todayAlmanac
 
         let currentMonthAnchor = cal.date(
             from: cal.dateComponents([.year, .month], from: todayStart)
@@ -50,14 +40,13 @@ public struct TokiWidgetSnapshotData: Sendable {
                 firstWeekday: firstWeekday,
                 showLunar: showLunar,
                 showHolidaysAndTerms: showHolidays,
-                language: lang
+                language: lang,
+                holidayRegion: holidayRegion
             )
             if showHolidays && !store.externalHolidaysByDay.isEmpty {
                 cells = raw.map { cell in
                     cell.applyingExternalHoliday(
                         store.externalHolidaysByDay[cell.date],
-                        language: lang,
-                        showLunar: showLunar,
                         showHolidays: showHolidays
                     )
                 }
@@ -98,6 +87,7 @@ public struct TokiWidgetSnapshotData: Sendable {
         firstWeekday: Int = 1,
         showLunar: Bool = true,
         showHolidays: Bool = true,
+        holidayRegion: HolidayRegion = HolidayRegion.system.resolved,
         showEventDots: Bool = true,
         use24Hour: Bool = true,
         items: [AgendaItem] = []
@@ -105,18 +95,21 @@ public struct TokiWidgetSnapshotData: Sendable {
         let cal = Calendar.current
         let todayStart = cal.startOfDay(for: now)
         let engine = AlmanacEngine.shared
-        let extHolidays = DayAlmanacInfo.extractExternalHolidays(from: items, calendar: cal)
+        let extHolidays = DayAlmanacInfo.extractExternalHolidays(
+            from: items,
+            activeRegion: holidayRegion,
+            calendar: cal
+        )
 
         let todayInfo = engine.dayInfo(
             for: todayStart,
             isCurrentMonth: true,
             showLunar: showLunar,
             showHolidaysAndTerms: showHolidays,
-            language: language
+            language: language,
+            holidayRegion: holidayRegion
         ).applyingExternalHoliday(
             extHolidays[todayStart],
-            language: language,
-            showLunar: showLunar,
             showHolidays: showHolidays
         )
 
@@ -126,13 +119,12 @@ public struct TokiWidgetSnapshotData: Sendable {
             firstWeekday: firstWeekday,
             showLunar: showLunar,
             showHolidaysAndTerms: showHolidays,
-            language: language
+            language: language,
+            holidayRegion: holidayRegion
         )
         let cells = rawCells.map { cell in
             cell.applyingExternalHoliday(
                 extHolidays[cell.date],
-                language: language,
-                showLunar: showLunar,
                 showHolidays: showHolidays
             )
         }
@@ -327,7 +319,7 @@ public struct TokiDesktopWidgetView: View {
                 }
 
                 let mediumHolidayOrTerm = data.todayInfo.festivalName
-                    ?? ((data.showLunar || data.language.isChineseFamily) ? data.todayInfo.solarTerm : nil)
+                    ?? (data.todayInfo.subtitleKind == .solarTerm ? data.todayInfo.subtitle : nil)
                 if let fest = mediumHolidayOrTerm {
                     Text(fest)
                         .font(.system(size: 10.5, weight: .semibold))
@@ -374,15 +366,30 @@ public struct TokiDesktopWidgetView: View {
 
     private var largeLayout: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 6) {
                 Text(data.monthTitle)
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.primary)
-                Spacer()
+                    .lineLimit(1)
+
+                if let badge = data.todayInfo.statutoryBadge {
+                    statutoryPill(badge)
+                }
+
+                if let fest = data.todayInfo.festivalName, !fest.isEmpty {
+                    Text(fest)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 2)
+
                 if data.showLunar && data.language.isChineseFamily {
-                    Text("\(data.todayInfo.ganZhiZodiacYear) \(data.todayInfo.lunarFullText)")
+                    Text(data.todayInfo.lunarFullText)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
 
@@ -443,10 +450,16 @@ public struct TokiDesktopWidgetView: View {
                                         .frame(width: 24, height: 24)
                                 }
                                 Text("\(cell.dayNumber)")
-                                    .font(.system(size: 11.5, weight: isToday ? .bold : .medium, design: .rounded))
+                                    .font(.system(size: 11.5, weight: (isToday || cell.statutoryBadge == .offDay) ? .bold : .medium, design: .rounded))
                                     .monospacedDigit()
                                     .foregroundStyle(
-                                        isToday ? .white : (cell.isCurrentMonth ? .primary : .secondary.opacity(0.4))
+                                        isToday
+                                            ? .white
+                                            : (!cell.isCurrentMonth
+                                                ? .secondary.opacity(0.4)
+                                                : (cell.statutoryBadge == .offDay
+                                                    ? RGBColor.holidayGreen.swiftUIColor
+                                                    : .primary))
                                     )
                             }
                             .frame(height: 24)

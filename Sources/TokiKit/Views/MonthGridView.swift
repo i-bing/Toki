@@ -121,14 +121,14 @@ private struct DayCellView: View {
                                 .foregroundStyle(dayNumberForeground)
 
                             if !cell.subtitle.isEmpty {
-                                Text(cell.subtitle)
-                                    .font(.system(size: 9.5, weight: subtitleWeight))
+                                Text(L10n.compactGridHolidayTitle(cell.subtitle))
+                                    .font(.system(size: 9.2, weight: subtitleWeight))
                                     .foregroundStyle(subtitleForeground)
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
+                                    .minimumScaleFactor(0.66)
                             }
                         }
-                        .frame(width: 36, height: 36)
+                        .frame(width: (isToday || isSelected) ? 35 : 45, height: 36)
                     }
 
                     HStack(spacing: 2.5) {
@@ -149,18 +149,22 @@ private struct DayCellView: View {
                 .padding(.vertical, 1)
 
                 if let badge = cell.statutoryBadge {
-                    Text(badge == .offDay ? strings.offDayBadge : strings.workDayBadge)
-                        .font(.system(size: 8, weight: .bold))
+                    let badgeText = badge == .offDay ? strings.offDayBadge : strings.workDayBadge
+                    let isCompact = badgeText.count <= 1
+                    Text(badgeText)
+                        .font(.system(size: isCompact ? 8 : 6.2, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
-                        .frame(width: 13, height: 13)
+                        .lineLimit(1)
+                        .padding(.horizontal, isCompact ? 0 : 2.8)
+                        .frame(minWidth: isCompact ? 13 : 16, minHeight: isCompact ? 13 : 11.5)
                         .background(
-                            Circle().fill(
+                            Capsule().fill(
                                 badge == .offDay
                                     ? RGBColor.holidayGreen.swiftUIColor
                                     : RGBColor.workdayAmber.swiftUIColor
                             )
                         )
-                        .offset(x: -2, y: 0)
+                        .offset(x: isCompact ? -2 : 1, y: isCompact ? 0 : -1.5)
                         .opacity(cell.isCurrentMonth ? 1.0 : 0.45)
                 }
             }

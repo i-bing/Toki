@@ -54,6 +54,7 @@ struct TokiTimelineProvider: TimelineProvider {
             firstWeekday: prefs.firstWeekday,
             showLunar: prefs.showLunar,
             showHolidays: prefs.showHolidaysAndSolarTerms,
+            holidayRegion: prefs.holidayRegion,
             showEventDots: prefs.showEventDots,
             use24Hour: prefs.use24Hour,
             items: items

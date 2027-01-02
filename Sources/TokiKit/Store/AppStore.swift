@@ -21,7 +21,11 @@ public final class AppStore {
         didSet {
             let bucket = Self.minuteBucket(for: now)
             if bucket != currentMinute {
+                let dayChanged = !Calendar.current.isDate(bucket, inSameDayAs: currentMinute)
                 currentMinute = bucket
+                if dayChanged {
+                    rebuildTodayAlmanacCache()
+                }
             }
         }
     }
@@ -53,8 +57,20 @@ public final class AppStore {
     }
 
     public var isPinned: Bool = false
-    public var isQuickEntryVisible: Bool = false
-    public var isYearMonthJumpVisible: Bool = false
+    public var isQuickEntryVisible: Bool = false {
+        didSet {
+            if isQuickEntryVisible && isYearMonthJumpVisible {
+                isYearMonthJumpVisible = false
+            }
+        }
+    }
+    public var isYearMonthJumpVisible: Bool = false {
+        didSet {
+            if isYearMonthJumpVisible && isQuickEntryVisible {
+                isQuickEntryVisible = false
+            }
+        }
+    }
     public var quickEntryText: String = ""
 
     public var calendarAccess: EventAccessState = .notDetermined
@@ -63,6 +79,7 @@ public final class AppStore {
     public var windowItems: [AgendaItem] = [] {
         didSet {
             rebuildExternalHolidaysCache()
+            rebuildTodayAlmanacCache()
             rebuildMonthGridCache()
             rebuildEventDotsCache()
             rebuildAgendaCache()
@@ -70,6 +87,7 @@ public final class AppStore {
     }
 
     // Memoized derived UI collections (zero repeated O(N) work during SwiftUI body evaluation)
+    public private(set) var todayAlmanac: DayAlmanacInfo
     public private(set) var monthCells: [DayAlmanacInfo] = []
     public private(set) var monthWeeks: [[DayAlmanacInfo]] = []
     public private(set) var eventDotColorsByDay: [Date: [RGBColor]] = [:]
@@ -78,6 +96,7 @@ public final class AppStore {
 
     public var activeDetailItem: AgendaItem? = nil
     public var activeEditorDraft: EventDraft? = nil
+    public var lastSelectedSettingsTabRawValue: String = "general"
 
     public var activeServiceError: EventKitServiceError? = nil
     public var statusBannerMessage: String? = nil
@@ -117,7 +136,9 @@ public final class AppStore {
     private var clockTask: Task<Void, Never>?
     private var storeObserverTask: Task<Void, Never>?
     private var refreshDebounceTask: Task<Void, Never>?
+    private var holidaySyncTask: Task<[Int], Error>?
     private var reloadGeneration: UInt64 = 0
+    private var holidaySyncGeneration: UInt64 = 0
 
     public init(
         settings: AppSettings? = nil,
@@ -132,6 +153,14 @@ public final class AppStore {
         let today = Calendar.current.startOfDay(for: Date())
         self.selectedDate = today
         self.displayedMonth = Self.firstOfMonth(for: today)
+        self.todayAlmanac = almanac.dayInfo(
+            for: today,
+            isCurrentMonth: true,
+            showLunar: resolvedSettings.showLunar,
+            showHolidaysAndTerms: resolvedSettings.showHolidaysAndSolarTerms,
+            language: resolvedSettings.resolvedLanguage,
+            holidayRegion: resolvedSettings.resolvedHolidayRegion
+        )
 
         self.calendarAccess = eventService.calendarAccessState
         self.reminderAccess = eventService.reminderAccessState
@@ -143,35 +172,52 @@ public final class AppStore {
 
     public func rebuildAllDerivedCaches() {
         rebuildExternalHolidaysCache()
+        rebuildTodayAlmanacCache()
         rebuildMonthGridCache()
         rebuildEventDotsCache()
         rebuildAgendaCache()
+    }
+
+    private func rebuildTodayAlmanacCache() {
+        let todayStart = Calendar.current.startOfDay(for: currentMinute)
+        self.todayAlmanac = almanac.dayInfo(
+            for: todayStart,
+            isCurrentMonth: true,
+            showLunar: settings.showLunar,
+            showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
+            language: settings.resolvedLanguage,
+            holidayRegion: settings.resolvedHolidayRegion
+        ).applyingExternalHoliday(
+            externalHolidaysByDay[todayStart],
+            showHolidays: settings.showHolidaysAndSolarTerms
+        )
     }
 
     private func rebuildExternalHolidaysCache() {
         let holidayCalIDs = Set(calendarSources.filter(\.isHolidayCalendar).map(\.id))
         self.externalHolidaysByDay = DayAlmanacInfo.extractExternalHolidays(
             from: windowItems,
-            holidayCalendarIDs: holidayCalIDs
+            holidayCalendarIDs: holidayCalIDs,
+            activeRegion: settings.resolvedHolidayRegion
         )
     }
 
     private func rebuildMonthGridCache() {
         let lang = settings.resolvedLanguage
+        let region = settings.resolvedHolidayRegion
         let rawCells = almanac.monthGrid(
             for: displayedMonth,
             firstWeekday: settings.firstWeekday,
             showLunar: settings.showLunar,
             showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
-            language: lang
+            language: lang,
+            holidayRegion: region
         )
         let cells: [DayAlmanacInfo]
         if settings.showHolidaysAndSolarTerms && !externalHolidaysByDay.isEmpty {
             cells = rawCells.map { cell in
                 cell.applyingExternalHoliday(
                     externalHolidaysByDay[cell.date],
-                    language: lang,
-                    showLunar: settings.showLunar,
                     showHolidays: settings.showHolidaysAndSolarTerms
                 )
             }
@@ -220,13 +266,12 @@ public final class AppStore {
                 let info = almanac.dayInfo(
                     for: day,
                     isCurrentMonth: true,
-                    showLunar: true,
-                    showHolidaysAndTerms: true,
-                    language: settings.resolvedLanguage
+                    showLunar: settings.showLunar,
+                    showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
+                    language: settings.resolvedLanguage,
+                    holidayRegion: settings.resolvedHolidayRegion
                 ).applyingExternalHoliday(
                     externalHolidaysByDay[day],
-                    language: settings.resolvedLanguage,
-                    showLunar: settings.showLunar,
                     showHolidays: settings.showHolidaysAndSolarTerms
                 )
                 sections.append(AgendaDaySection(dayInfo: info, items: dayItems))
@@ -236,7 +281,7 @@ public final class AppStore {
     }
 
     public func trimTransientCachesOnIdle() {
-        almanac.invalidateCache()
+        almanac.trimMonthGridCache()
     }
 
     public func bootstrapPermissionsAndLoad() async {
@@ -289,24 +334,27 @@ public final class AppStore {
 
     public var selectedDayAlmanac: DayAlmanacInfo {
         let normalized = Calendar.current.startOfDay(for: selectedDate)
+        if let cached = monthCells.first(where: { $0.date == normalized }) {
+            return cached
+        }
         return almanac.dayInfo(
             for: selectedDate,
             isCurrentMonth: true,
             showLunar: settings.showLunar,
             showHolidaysAndTerms: settings.showHolidaysAndSolarTerms,
-            language: settings.resolvedLanguage
+            language: settings.resolvedLanguage,
+            holidayRegion: settings.resolvedHolidayRegion
         ).applyingExternalHoliday(
             externalHolidaysByDay[normalized],
-            language: settings.resolvedLanguage,
-            showLunar: settings.showLunar,
             showHolidays: settings.showHolidaysAndSolarTerms
         )
     }
 
     public var nextJoinableMeetingItem: AgendaItem? {
-        let horizon = now.addingTimeInterval(12 * 3600)
+        let ref = currentMinute
+        let horizon = ref.addingTimeInterval(12 * 3600)
         return windowItems
-            .filter { $0.meeting != nil && !$0.isCompletedReminder && $0.endDate > now && $0.startDate <= horizon }
+            .filter { $0.meeting != nil && !$0.isCompletedReminder && $0.endDate > ref && $0.startDate <= horizon }
             .sorted { $0.startDate < $1.startDate }
             .first
     }
@@ -325,7 +373,7 @@ public final class AppStore {
         if settings.menuBarShowNextEvent,
            let nextSuffix = MenuBarFormatRenderer.renderNextEventSuffix(
             items: windowItems,
-            now: now,
+            now: currentMinute,
             language: settings.resolvedLanguage
            ) {
             parts.append(nextSuffix)
@@ -337,7 +385,7 @@ public final class AppStore {
     public var quickEntryPreview: QuickEntryParseResult {
         QuickEntryParser.parse(
             input: quickEntryText,
-            referenceDate: now,
+            referenceDate: currentMinute,
             selectedDate: selectedDate,
             defaultDurationMinutes: settings.defaultEventDurationMinutes,
             availableCalendars: calendarSources.filter(\.isEditable),
@@ -570,26 +618,68 @@ public final class AppStore {
         scheduleEventReload()
     }
 
+    public func resetHolidaySyncStateOnRegionChange() {
+        holidaySyncTask?.cancel()
+        holidaySyncTask = nil
+        holidaySyncGeneration &+= 1
+        isSyncingHolidays = false
+        holidaySyncStatusMessage = nil
+    }
+
     public func syncLatestHolidays() async {
+        guard !isSyncingHolidays else { return }
         let lang = settings.resolvedLanguage
-        let s = settings.strings
+        let region = settings.resolvedHolidayRegion
+        guard region != .none else { return }
+
+        holidaySyncTask?.cancel()
+        holidaySyncGeneration &+= 1
+        let gen = holidaySyncGeneration
         isSyncingHolidays = true
-        holidaySyncStatusMessage = s.syncInProgressMsg
+        holidaySyncStatusMessage = L10n.formatHolidaySyncInProgress(region: region, language: lang)
         let currentYear = Calendar.current.component(.year, from: Date())
         let targetYears = [currentYear, currentYear + 1]
-        do {
-            let synced = try await almanac.syncHolidayDataFromUpstream(years: targetYears)
-            rebuildMonthGridCache()
-            rebuildAgendaCache()
-            if synced.isEmpty {
-                holidaySyncStatusMessage = s.syncUpToDateMsg
+        let almanacRef = self.almanac
+
+        let task = Task<[Int], Error> {
+            if region == .cn {
+                return try await almanacRef.syncHolidayDataFromUpstream(years: targetYears)
             } else {
-                holidaySyncStatusMessage = L10n.formatHolidaySyncSuccess(years: synced, language: lang)
+                return try await GlobalHolidayEngine.shared.syncFromUpstream(region: region, years: targetYears)
             }
-        } catch {
-            holidaySyncStatusMessage = L10n.formatHolidaySyncFailure(error: error.localizedDescription, language: lang)
         }
-        isSyncingHolidays = false
+        holidaySyncTask = task
+
+        do {
+            let synced = try await task.value
+            guard gen == holidaySyncGeneration && settings.resolvedHolidayRegion == region && !Task.isCancelled else {
+                return
+            }
+            if !synced.isEmpty {
+                almanac.invalidateCache()
+                rebuildAllDerivedCaches()
+            }
+            if synced.isEmpty {
+                holidaySyncStatusMessage = L10n.formatHolidaySyncUpToDate(region: region, language: settings.resolvedLanguage)
+            } else {
+                holidaySyncStatusMessage = L10n.formatHolidaySyncSuccess(years: synced, language: settings.resolvedLanguage)
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard gen == holidaySyncGeneration && settings.resolvedHolidayRegion == region else {
+                return
+            }
+            holidaySyncStatusMessage = L10n.formatHolidaySyncFailure(
+                error: error.localizedDescription,
+                region: region,
+                language: settings.resolvedLanguage
+            )
+        }
+        if gen == holidaySyncGeneration {
+            holidaySyncTask = nil
+            isSyncingHolidays = false
+        }
     }
 
     public func checkForUpdates() async {
@@ -791,8 +881,12 @@ public final class AppStore {
 
                 try? await Task.sleep(for: .milliseconds(Int(sleepDuration * 1000)))
                 guard !Task.isCancelled else { break }
+                let previousMinute = self.currentMinute
                 self.now = Date()
-                self.onStatusBarNeedsRefresh?()
+                let menuNeedsSeconds = (self.settings.menuBarDisplayMode != .iconOnly) && self.settings.clockConfig.requiresPerSecondTick
+                if menuNeedsSeconds || self.currentMinute != previousMinute {
+                    self.onStatusBarNeedsRefresh?()
+                }
             }
         }
     }

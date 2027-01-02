@@ -22,7 +22,7 @@
 ## 核心特性
 
 - **原生双向同步与重复日程**：直接通过系统 `EventKit` 读写 macOS 已登录的 iCloud、Google、Outlook/Exchange、飞书、企业邮箱日历（`EKEvent`，支持每天 / 工作日 / 每周 / 每两周 / 每月 / 每年原生 `EKRecurrenceRule` 重复规则）与苹果提醒事项（`EKReminder`），无需额外登录账号，零云端追踪。
-- **全球节假日映射、中式万年历与法定调休**：自动识别系统已订阅的各国节假日日历并映射为月历格子副标题；内置农历、天干地支生肖、Jean Meeus 天文算法二十四节气，以及 `2015–2027` 国务院法定放假（`休`）/ 补班（`班`）离线角标与一键在线同步。
+- **全球 17 国/地区法定放假、中式万年历与节气**：内置 17 个国家/地区（中国大陆、香港、台湾、日本、韩国、新加坡、美、加、英、澳、德、法、西、波、巴、乌、俄）离线法定节假日数据包、12 语种休/班角标、1970–2100 本地历法推算与按地区一键在线热更新，并与农历、天干地支及二十四节气自由解耦组合。
 - **国内外会议一键入会、参会人状态与地图跳转**：自动识别 **腾讯会议、飞书会议、钉钉会议、Zoom、Microsoft Teams、Google Meet、Webex** 链接渲染一键 `[加入]` 按钮（按 `J` 秒进下一场会议）；详情卡片展示组织者及参会人接受/待定/拒绝状态（`EKParticipant`），点击线下地址一键跳转 Apple 地图。
 - **中英双语自然语言速记（含周期识别）**：按 `N` 呼出速记栏，实时高亮解析日期、时间段、重复周期与目标日历/提醒列表：
   - `每周五 15:00-16:00 架构评审 /工作`
@@ -47,7 +47,7 @@ brew install --cask i-bing/tap/toki
 
 ### 直接下载安装包
 
-前往 [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) 下载 `Toki-v0.0.3-macos-arm64.dmg`，打开后将 `Toki.app` 拖入 `Applications`（应用程序）目录即可。
+前往 [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) 下载 `Toki-v0.1.0-macos-arm64.dmg`，打开后将 `Toki.app` 拖入 `Applications`（应用程序）目录即可。
 
 > 由于采用开源本地 Ad-hoc 签名（无 \$99 付费开发者公证），首次打开若遇到系统安全提示，可在终端执行一次 `xattr -cr /Applications/Toki.app` 放行。
 

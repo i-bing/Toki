@@ -19,7 +19,7 @@ public enum UpdateChecker {
     }
 
     public static func currentAppVersion(bundle: Bundle = .main) -> String {
-        let raw = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.3"
+        let raw = bundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
         return cleanVersionString(raw)
     }
 

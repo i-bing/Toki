@@ -125,6 +125,8 @@ public struct PopoverRootView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                        .layoutPriority(1)
                     Image(systemName: store.isYearMonthJumpVisible ? "chevron.up" : "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
@@ -225,6 +227,7 @@ public struct PopoverRootView: View {
                 .fixedSize()
             }
         }
+        .frame(height: 26)
         .padding(.horizontal, 16)
         .padding(.top, 11)
         .padding(.bottom, 8)
@@ -450,9 +453,10 @@ private struct HeaderClockStripView: View {
     var body: some View {
         let lang = store.settings.resolvedLanguage
         let s = store.settings.strings
-        let todayAlmanac = store.almanac.dayInfo(for: store.now)
-        let secondaryTZ = formattedSecondaryTimeZone(store.now, locale: lang.locale)
-        let hasJoinPill = (store.nextJoinableMeetingItem?.meeting != nil)
+        let todayAlmanac = store.todayAlmanac
+        let secondaryTZ = formattedSecondaryTimeZone(store.currentMinute, locale: lang.locale)
+        let nextMeetingItem = store.nextJoinableMeetingItem
+        let hasJoinPill = (nextMeetingItem?.meeting != nil)
 
         HStack(alignment: .center, spacing: 8) {
             Text(formattedLiveClock(store.now, locale: lang.locale))
@@ -461,33 +465,67 @@ private struct HeaderClockStripView: View {
                 .foregroundStyle(.primary)
                 .fixedSize()
 
-            VStack(alignment: .leading, spacing: 1) {
-                if store.settings.showLunar {
-                    Text(hasJoinPill && secondaryTZ != nil
-                         ? todayAlmanac.lunarFullText
-                         : "\(todayAlmanac.ganZhiZodiacYear) \(todayAlmanac.lunarFullText)")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else {
-                    Text(L10n.formatAgendaSectionDate(store.now, isoWeek: todayAlmanac.isoWeekNumber, showWeek: false, language: lang))
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1.5) {
+                HStack(spacing: 4) {
+                    if store.settings.showLunar {
+                        Text(hasJoinPill && secondaryTZ != nil
+                             ? todayAlmanac.lunarFullText
+                             : "\(todayAlmanac.ganZhiZodiacYear) \(todayAlmanac.lunarFullText)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else {
+                        Text(L10n.formatAgendaSectionDate(store.currentMinute, isoWeek: todayAlmanac.isoWeekNumber, showWeek: false, language: lang))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    if let badge = todayAlmanac.statutoryBadge {
+                        Text(badge == .offDay ? s.offDayBadge : s.workDayBadge)
+                            .font(.system(size: 8, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(
+                                badge == .offDay ? RGBColor.holidayGreen.swiftUIColor : RGBColor.workdayAmber.swiftUIColor,
+                                in: Capsule()
+                            )
+                    }
+
+                    if !hasJoinPill, let fest = todayAlmanac.festivalName, !fest.isEmpty {
+                        Text(fest)
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                            .lineLimit(1)
+                    }
                 }
 
                 if let secondaryTZ {
-                    Text(secondaryTZ)
-                        .font(.system(size: 10, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                    HStack(spacing: 5) {
+                        Text(secondaryTZ)
+                            .font(.system(size: 10, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                        if hasJoinPill, let fest = todayAlmanac.festivalName, !fest.isEmpty {
+                            Text("· \(fest)")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                                .lineLimit(1)
+                        }
+                    }
+                } else if hasJoinPill, let fest = todayAlmanac.festivalName, !fest.isEmpty {
+                    Text(fest)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
                         .lineLimit(1)
                 }
             }
 
             Spacer(minLength: 4)
 
-            if let meetingItem = store.nextJoinableMeetingItem,
+            if let meetingItem = nextMeetingItem,
                let meeting = meetingItem.meeting {
                 Button {
                     store.joinMeeting(meeting)

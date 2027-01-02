@@ -2,6 +2,26 @@
 
 All notable changes to **Toki** are documented in this file.
 
+## [v0.1.0] - 2027-01-02
+
+### What's New
+
+- **Global 17-Country Statutory Holiday Engine**: Built-in offline public holiday schedules for **17 countries & regions** (CN, HK, TW, JP, KR, SG, AU, US, CA, GB, DE, FR, ES, PL, BR, UA, RU) plus **System Auto** and **Off** — decoupled from the Chinese lunar calendar so you can freely combine any region's public holidays with or without lunar dates.
+- **Localized Off-Day & Make-Up Workday Badges**: Renders native statutory badges (`休`/`班`, `休`/`出`, `휴`/`근`, `OFF`/`WRK`, `ВИХ`/`РОБ`, `ВЫХ`/`РАБ`) across the month grid, header strip, agenda section headers, and desktop widgets, with **1970–2100** offline algorithmic fallback and one-click per-region online hot-updates (`holiday-cn`, GovHK `1823`, Taiwan DGPA, and `Nager.Date v3`).
+- **Smart Language-Linked Auto Region & Clean Subtitles**: Switching app language automatically aligns the default holiday region when set to Auto, filters mismatched subscribed holiday calendars, and prevents duplicate `(休)`/`(班)` annotations from overlapping built-in badges.
+- **Rock-Solid Popover Stability & Performance Polish**: Fixed-height agenda area and top-anchored floating panel eliminate vertical bouncing, flicker, and top gaps when clicking between dates; Settings and menu-bar popover now transition cleanly without overlapping, and clock/cache isolation keeps idle CPU and memory footprint whisper-light.
+
+<!-- zh -->
+
+### 更新内容
+
+- **全球 17 国/地区法定放假引擎**：内置中国大陆、香港、台湾、日本、韩国、新加坡、澳大利亚、美国、加拿大、英国、德国、法国、西班牙、波兰、巴西、乌克兰、俄罗斯共 **17 个国家/地区** 的离线法定节假日数据包（默认自动匹配，亦可手动切换或关闭），与农历开关完全解耦、自由组合。
+- **12 语种原生休/班角标与按地区在线热更新**：月历格子、顶部日期条、日程分组头与桌面小组件全面同步显示本地化法定角标（简繁 `休`/`班`、日语 `休`/`出`、韩语 `휴`/`근`、欧美 `OFF`/`WRK`、乌/俄 `ВИХ`/`ВЫХ`）；内置 **1970–2100** 纯本地历法兜底推算，并支持在设置页按当前地区一键在线更新（`holiday-cn`、香港政府 `1823`、台湾人事行政总处及 `Nager.Date v3`）。
+- **语言联动与重复标注去重**：切换应用语言时自动联动对应国家节假日，自动过滤跨地区外部订阅日历，并拦截系统订阅日历中的 `(休)`/`(班)` 调休标注，不再与内置角标重复显示。
+- **交互稳定性与性能优化**：日程列表采用固定高度并配合顶部贴合容器，点选不同日期零跳动、零闪烁、无顶部空隙；设置窗口与菜单栏弹窗互斥切换不遮挡，全面隔离每秒时钟与热缓存，运行更流畅省电。
+
+---
+
 ## [v0.0.3] - 2027-01-01
 
 🎉 **Happy New Year 2027!** Wishing you a calm, focused, and productive year ahead.

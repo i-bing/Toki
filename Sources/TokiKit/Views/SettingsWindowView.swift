@@ -39,6 +39,8 @@ public struct SettingsWindowView: View {
 
     public init(store: AppStore) {
         self.store = store
+        let savedTab = SettingsTab(rawValue: store.lastSelectedSettingsTabRawValue) ?? .general
+        self._selectedTab = LocalState(wrappedValue: savedTab)
     }
 
     private var lang: ResolvedLanguage {
@@ -55,6 +57,7 @@ public struct SettingsWindowView: View {
                 ForEach(SettingsTab.allCases) { tab in
                     Button {
                         selectedTab = tab
+                        store.lastSelectedSettingsTabRawValue = tab.rawValue
                     } label: {
                         VStack(spacing: 4) {
                             Image(systemName: tab.icon)
@@ -122,9 +125,7 @@ public struct SettingsWindowView: View {
                     .labelsHidden()
                     .frame(width: 190)
                     .onChange(of: store.settings.appLanguage) { _, _ in
-                        store.holidaySyncStatusMessage = nil
-                        store.scheduleEventReload()
-                        store.onStatusBarNeedsRefresh?()
+                        store.resetHolidaySyncStateOnRegionChange()
                     }
                 }
                 Divider()
@@ -266,6 +267,32 @@ public struct SettingsWindowView: View {
             }
 
             settingsGroup(title: s.groupLunarAndHolidays) {
+                settingsRow(s.holidayRegionLabel) {
+                    Picker("", selection: $store.settings.holidayRegion) {
+                        Text(
+                            L10n.holidayRegionName(
+                                .system,
+                                language: lang,
+                                resolvedAutoRegion: HolidayRegion.system.resolved(for: store.settings.appLanguage)
+                            )
+                        )
+                            .tag(HolidayRegion.system)
+                        Divider()
+                        ForEach(HolidayRegion.concreteRegions) { region in
+                            Text(L10n.holidayRegionName(region, language: lang))
+                                .tag(region)
+                        }
+                        Divider()
+                        Text(L10n.holidayRegionName(.none, language: lang))
+                            .tag(HolidayRegion.none)
+                    }
+                    .labelsHidden()
+                    .frame(width: 210)
+                    .onChange(of: store.settings.holidayRegion) { _, _ in
+                        store.resetHolidaySyncStateOnRegionChange()
+                    }
+                }
+                Divider()
                 settingsRow(s.showLunarCalendar) {
                     Toggle("", isOn: $store.settings.showLunar)
                         .labelsHidden()
@@ -279,25 +306,27 @@ public struct SettingsWindowView: View {
                         .toggleStyle(.switch)
                         .tint(RGBColor.coralAccent.swiftUIColor)
                 }
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(s.statutoryDataLabel)
-                            .font(.system(size: 12.5))
-                        Spacer()
-                        Button(store.isSyncingHolidays ? s.syncingButton : s.syncOnlineButton) {
-                            Task { await store.syncLatestHolidays() }
+                if store.settings.resolvedHolidayRegion != .none {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(L10n.statutoryScheduleDescription(region: store.settings.resolvedHolidayRegion, language: lang))
+                                .font(.system(size: 12.5))
+                            Spacer()
+                            Button(store.isSyncingHolidays ? s.syncingButton : s.syncOnlineButton) {
+                                Task { await store.syncLatestHolidays() }
+                            }
+                            .disabled(store.isSyncingHolidays)
+                            .controlSize(.small)
                         }
-                        .disabled(store.isSyncingHolidays)
-                        .controlSize(.small)
+                        if let msg = store.holidaySyncStatusMessage {
+                            Text(msg)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    if let msg = store.holidaySyncStatusMessage {
-                        Text(msg)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
+                    .padding(.vertical, 2)
                 }
-                .padding(.vertical, 2)
             }
         }
     }
@@ -577,7 +606,7 @@ public struct SettingsWindowView: View {
                     Text("TOKI")
                         .font(.system(size: 11, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
-                    Text("\(Calendar.current.component(.day, from: store.now))")
+                    Text("\(Calendar.current.component(.day, from: store.currentMinute))")
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                 }

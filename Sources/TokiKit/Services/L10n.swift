@@ -236,6 +236,7 @@ public struct L10nStrings: Sendable {
     public let showWeekNumbersColumn: String
     public let rememberLastMonth: String
     public let groupLunarAndHolidays: String
+    public let holidayRegionLabel: String
     public let showLunarCalendar: String
     public let showSolarTermsAndHolidays: String
     public let statutoryDataLabel: String
@@ -521,6 +522,28 @@ public enum L10n {
         }
     }
 
+    public static func formatHolidaySyncInProgress(region rawRegion: HolidayRegion, language: ResolvedLanguage) -> String {
+        let region = rawRegion.resolved
+        if region == .cn {
+            return strings(for: language).syncInProgressMsg
+        }
+        let country = holidayRegionName(region, language: language)
+        switch language {
+        case .zhHans: return "正在在线同步 \(country) 最新法定节假日数据…"
+        case .zhHant: return "正在線上同步 \(country) 最新法定節假日資料…"
+        case .ja: return "\(country) の最新祝日データを同期中…"
+        case .ko: return "\(country) 최신 공휴일 데이터를 동기화하는 중…"
+        case .de: return "Aktualisiere Feiertagsdaten für \(country)…"
+        case .fr: return "Synchronisation des jours fériés (\(country))…"
+        case .es: return "Sincronizando festivos de \(country)…"
+        case .pl: return "Synchronizacja dni wolnych (\(country))…"
+        case .ptBR: return "Sincronizando feriados (\(country))…"
+        case .uk: return "Оновлення даних свят (\(country))…"
+        case .ru: return "Синхронизация данных праздников (\(country))…"
+        case .en: return "Syncing latest public holidays for \(country)…"
+        }
+    }
+
     public static func formatHolidaySyncSuccess(years: [Int], language: ResolvedLanguage) -> String {
         let list = years.map(String.init).joined(separator: ", ")
         switch language {
@@ -539,20 +562,47 @@ public enum L10n {
         }
     }
 
-    public static func formatHolidaySyncFailure(error: String, language: ResolvedLanguage) -> String {
+    public static func formatHolidaySyncUpToDate(region rawRegion: HolidayRegion, language: ResolvedLanguage) -> String {
+        let region = rawRegion.resolved
+        if region == .cn {
+            return strings(for: language).syncUpToDateMsg
+        }
+        let span = region.bundledYearRangeDescription
         switch language {
-        case .zhHans: return "同步失败（离线内置 2015–2027 数据仍正常生效）：\(error)"
-        case .zhHant: return "同步失敗（離線內建 2015–2027 資料仍正常生效）：\(error)"
-        case .ja: return "同期失敗（内蔵 2015–2027 データは引き続き有効）：\(error)"
-        case .ko: return "동기화 실패 (내장된 2015–2027 데이터는 계속 작동): \(error)"
-        case .de: return "Sync fehlgeschlagen (integrierte Daten 2015–2027 bleiben aktiv): \(error)"
-        case .fr: return "Échec de synchronisation (données 2015–2027 intégrées actives) : \(error)"
-        case .es: return "Error al sincronizar (datos 2015–2027 integrados siguen activos): \(error)"
-        case .pl: return "Błąd synchronizacji (wbudowane dane 2015–2027 pozostają aktywne): \(error)"
-        case .ptBR: return "Falha ao sincronizar (dados 2015–2027 incluídos seguem ativos): \(error)"
-        case .uk: return "Помилка оновлення (вбудовані дані 2015–2027 залишаються активними): \(error)"
-        case .ru: return "Ошибка обновления (встроенные данные 2015–2027 остаются активными): \(error)"
-        case .en: return "Sync failed (bundled 2015–2027 offline data remains active): \(error)"
+        case .zhHans: return "当前已是最新数据（内置 \(span)）。"
+        case .zhHant: return "目前已是最新資料（內建 \(span)）。"
+        case .ja: return "最新データです（\(span) 同梱）。"
+        case .ko: return "최신 데이터입니다 (\(span) 내장)."
+        case .de: return "Feiertagsdaten sind aktuell (\(span) integriert)."
+        case .fr: return "Les données sont à jour (\(span) inclus)."
+        case .es: return "Datos actualizados (\(span) incluidos)."
+        case .pl: return "Dane są aktualne (\(span) wbudowane)."
+        case .ptBR: return "Dados atualizados (\(span) incluídos)."
+        case .uk: return "Дані актуальні (\(span) вбудовано)."
+        case .ru: return "Данные актуальны (\(span) встроено)."
+        case .en: return "Holiday schedule is up to date (\(span) bundled)."
+        }
+    }
+
+    public static func formatHolidaySyncFailure(
+        error: String,
+        region rawRegion: HolidayRegion = .cn,
+        language: ResolvedLanguage
+    ) -> String {
+        let span = rawRegion.resolved.bundledYearRangeDescription.isEmpty ? "2015–2027" : rawRegion.resolved.bundledYearRangeDescription
+        switch language {
+        case .zhHans: return "同步失败（离线内置 \(span) 数据仍正常生效）：\(error)"
+        case .zhHant: return "同步失敗（離線內建 \(span) 資料仍正常生效）：\(error)"
+        case .ja: return "同期失敗（内蔵 \(span) データは引き続き有効）：\(error)"
+        case .ko: return "동기화 실패 (내장된 \(span) 데이터는 계속 작동): \(error)"
+        case .de: return "Sync fehlgeschlagen (integrierte Daten \(span) bleiben aktiv): \(error)"
+        case .fr: return "Échec de synchronisation (données \(span) intégrées actives) : \(error)"
+        case .es: return "Error al sincronizar (datos \(span) integrados siguen activos): \(error)"
+        case .pl: return "Błąd synchronizacji (wbudowane dane \(span) pozostają aktywne): \(error)"
+        case .ptBR: return "Falha ao sincronizar (dados \(span) incluídos seguem ativos): \(error)"
+        case .uk: return "Помилка оновлення (вбудовані дані \(span) залишаються активними): \(error)"
+        case .ru: return "Ошибка обновления (встроенные данные \(span) остаются активными): \(error)"
+        case .en: return "Sync failed (bundled \(span) offline data remains active): \(error)"
         }
     }
 
@@ -807,7 +857,12 @@ public enum L10n {
         }
     }
 
-    public static func localizedFixedHoliday(monthDay: String, language: ResolvedLanguage) -> String? {
+    public static func localizedFixedHoliday(
+        monthDay: String,
+        language: ResolvedLanguage,
+        region: HolidayRegion = .cn
+    ) -> String? {
+        let effectiveRegion = region.resolved
         switch monthDay {
         case "01-01":
             switch language {
@@ -838,13 +893,13 @@ public enum L10n {
             case .ru: return "День Валентина"
             case .en: return "Valentine’s"
             }
-        case "03-08":
+        case "03-08" where effectiveRegion == .cn:
             switch language {
             case .zhHans: return "妇女节"
             case .zhHant: return "婦女節"
             default: return nil
             }
-        case "05-01":
+        case "05-01" where effectiveRegion == .cn || effectiveRegion == .none:
             switch language {
             case .zhHans: return "劳动节"
             case .zhHant: return "勞動節"
@@ -859,29 +914,38 @@ public enum L10n {
             case .ru: return "Праздник труда"
             case .en: return "May Day"
             }
-        case "05-04":
+        case "05-04" where effectiveRegion == .cn:
             switch language {
             case .zhHans: return "青年节"
             case .zhHant: return "青年節"
             default: return nil
             }
-        case "06-01":
+        case "06-01" where effectiveRegion == .cn:
             switch language {
             case .zhHans: return "儿童节"
             case .zhHant: return "兒童節"
             default: return nil
             }
-        case "09-10":
+        case "09-10" where effectiveRegion == .cn:
             switch language {
             case .zhHans: return "教师节"
             case .zhHant: return "教師節"
             default: return nil
             }
-        case "10-01":
+        case "10-01" where effectiveRegion == .cn:
             switch language {
             case .zhHans: return "国庆节"
             case .zhHant: return "國慶節"
-            default: return nil
+            case .ja: return "国慶節"
+            case .ko: return "국경절"
+            case .de: return "Nationalfeiertag"
+            case .fr: return "Fête nationale"
+            case .es: return "Día Nacional"
+            case .pl: return "Święto Narodowe"
+            case .ptBR: return "Dia Nacional"
+            case .uk: return "Нац. свято"
+            case .ru: return "Нац. день"
+            case .en: return "National Day"
             }
         case "10-31":
             switch language {
@@ -924,6 +988,160 @@ public enum L10n {
             }
         default:
             return nil
+        }
+    }
+
+    public static func localizedChineseTraditionalFestival(_ zhHansKey: String, language: ResolvedLanguage) -> String {
+        if language == .zhHans { return zhHansKey }
+        switch zhHansKey {
+        case "除夕":
+            switch language {
+            case .zhHant, .ja: return "除夕"
+            case .ko: return "섣달그믐"
+            default: return "Lunar NY Eve"
+            }
+        case "春节":
+            switch language {
+            case .zhHant, .ja: return "春節"
+            case .ko: return "설날"
+            default: return "Spring Festival"
+            }
+        case "元宵节":
+            return language == .zhHant ? "元宵節" : (language == .ja ? "元宵節" : "Lantern Fest")
+        case "龙抬头":
+            return (language == .zhHant || language == .ja) ? "龍抬頭" : "Dragon Head"
+        case "清明节":
+            switch language {
+            case .zhHant, .ja: return "清明節"
+            case .ko: return "청명절"
+            default: return "Qingming"
+            }
+        case "端午节":
+            switch language {
+            case .zhHant, .ja: return "端午節"
+            case .ko: return "단오"
+            default: return "Dragon Boat"
+            }
+        case "七夕":
+            return language.isChineseFamily || language == .ja ? "七夕" : "Qixi"
+        case "中元节":
+            return (language == .zhHant || language == .ja) ? "中元節" : "Ghost Fest"
+        case "中秋节":
+            switch language {
+            case .zhHant: return "中秋節"
+            case .ja: return "中秋の名月"
+            case .ko: return "추석"
+            default: return "Mid-Autumn"
+            }
+        case "重阳节":
+            return (language == .zhHant || language == .ja) ? "重陽節" : "Double Ninth"
+        case "腊八节":
+            return (language == .zhHant || language == .ja) ? "臘八節" : "Laba Fest"
+        default:
+            return zhHansKey
+        }
+    }
+
+    public static func compactGridHolidayTitle(_ raw: String) -> String {
+        switch raw {
+        case "Thanksgiving Day": return "Thanksgiving"
+        case "Martin Luther King, Jr. Day": return "MLK Jr. Day"
+        case "Juneteenth National Independence Day": return "Juneteenth"
+        case "Christmas Day": return "Christmas"
+        case "New Year's Day": return "New Year"
+        case "Erster Weihnachtstag": return "1. Weihnacht"
+        case "Zweiter Weihnachtstag": return "2. Weihnacht"
+        case "Tag der Deutschen Einheit": return "Dt. Einheit"
+        case "香港特別行政區成立紀念日": return "特區成立日"
+        case "香港特别行政区成立纪念日": return "特区成立日"
+        default:
+            if raw.count > 12, raw.hasSuffix(" Day") {
+                return String(raw.dropLast(4))
+            }
+            return raw
+        }
+    }
+
+    public static func holidayRegionName(
+        _ region: HolidayRegion,
+        language: ResolvedLanguage,
+        resolvedAutoRegion: HolidayRegion? = nil
+    ) -> String {
+        let s = strings(for: language)
+        switch region {
+        case .system:
+            let autoPrefix: String
+            switch language {
+            case .fr: autoPrefix = "Automatique"
+            case .es: autoPrefix = "Automático"
+            default: autoPrefix = s.followSystemLanguage
+            }
+            let detected = resolvedAutoRegion ?? region.resolved
+            if detected == .none {
+                return autoPrefix
+            }
+            return "\(autoPrefix) (\(holidayRegionName(detected, language: language)))"
+        case .none:
+            switch language {
+            case .zhHans: return "不显示法定放假"
+            case .zhHant: return "不顯示法定放假"
+            case .ja: return "表示しない"
+            case .ko: return "표시 안 함"
+            case .de: return "Aus"
+            case .fr: return "Désactivé"
+            case .es: return "Desactivado"
+            case .pl: return "Wyłączone"
+            case .ptBR: return "Desativado"
+            case .uk: return "Вимкнено"
+            case .ru: return "Выключено"
+            case .en: return "Off"
+            }
+        case .cn:
+            switch language {
+            case .zhHans: return "中国大陆"
+            case .zhHant: return "中國大陸"
+            case .en: return "Mainland China"
+            default: return language.locale.localizedString(forRegionCode: "CN") ?? "China"
+            }
+        case .hk:
+            switch language {
+            case .zhHans: return "中国香港"
+            case .zhHant: return "中國香港"
+            case .en: return "Hong Kong"
+            default: return language.locale.localizedString(forRegionCode: "HK") ?? "Hong Kong"
+            }
+        case .tw:
+            switch language {
+            case .zhHans: return "中国台湾"
+            case .zhHant: return "中國臺灣"
+            case .en: return "Taiwan"
+            default: return language.locale.localizedString(forRegionCode: "TW") ?? "Taiwan"
+            }
+        default:
+            return language.locale.localizedString(forRegionCode: region.rawValue) ?? region.rawValue
+        }
+    }
+
+    public static func statutoryScheduleDescription(region rawRegion: HolidayRegion, language: ResolvedLanguage) -> String {
+        let region = rawRegion.resolved
+        if region == .cn {
+            return strings(for: language).statutoryDataLabel
+        }
+        let country = holidayRegionName(region, language: language)
+        let span = region.bundledYearRangeDescription
+        switch language {
+        case .zhHans: return "法定公休数据：\(country)（内置 \(span) + 算法兜底）"
+        case .zhHant: return "法定公休資料：\(country)（內建 \(span) + 演算法兜底）"
+        case .ja: return "祝日データ：\(country)（\(span) 内蔵）"
+        case .ko: return "공휴일 데이터: \(country) (\(span) 내장)"
+        case .de: return "Feiertagsdaten: \(country) (\(span) integriert)"
+        case .fr: return "Jours fériés : \(country) (\(span) inclus)"
+        case .es: return "Días festivos: \(country) (\(span) incluidos)"
+        case .pl: return "Dni wolne: \(country) (\(span) wbudowane)"
+        case .ptBR: return "Feriados: \(country) (\(span) incluídos)"
+        case .uk: return "Свята: \(country) (\(span) вбудовано)"
+        case .ru: return "Праздники: \(country) (\(span) встроено)"
+        case .en: return "Public holidays: \(country) (\(span) bundled)"
         }
     }
 
@@ -1111,8 +1329,8 @@ public enum L10n {
         untitledEvent: "(Untitled Event)",
         untitledReminder: "(Untitled Reminder)",
         weekColumnHeader: "Wk",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Jump to Year / Month (G)",
         pinnedTooltip: "Pinned on desktop — click to unpin (P)",
         previousMonthTooltip: "Previous Month ([)",
@@ -1202,6 +1420,7 @@ public enum L10n {
         showWeekNumbersColumn: "Show ISO Week Numbers Column",
         rememberLastMonth: "Remember Last Viewed Month",
         groupLunarAndHolidays: "Lunar Almanac & Statutory Holidays",
+        holidayRegionLabel: "Public Holiday Region",
         showLunarCalendar: "Show Chinese Lunar Dates",
         showSolarTermsAndHolidays: "Show 24 Solar Terms & Statutory Badges",
         statutoryDataLabel: "Statutory Holiday Schedule (2015–2027 bundled)",
@@ -1394,6 +1613,7 @@ public enum L10n {
         showWeekNumbersColumn: "月历左侧显示周数列",
         rememberLastMonth: "记住上次展示的月份",
         groupLunarAndHolidays: "中式农历与法定节假日",
+        holidayRegionLabel: "法定节假日地区",
         showLunarCalendar: "显示农历",
         showSolarTermsAndHolidays: "显示二十四节气与法定休/班角标",
         statutoryDataLabel: "国务院法定放假调休数据（内置 2015–2027）",
@@ -1586,6 +1806,7 @@ public enum L10n {
         showWeekNumbersColumn: "月曆左側顯示週數欄",
         rememberLastMonth: "記住上次顯示的月份",
         groupLunarAndHolidays: "農曆與法定節假日",
+        holidayRegionLabel: "法定節假日地區",
         showLunarCalendar: "顯示農曆",
         showSolarTermsAndHolidays: "顯示二十四節氣與法定休/班角標",
         statutoryDataLabel: "法定放假調休資料（內建 2015–2027）",
@@ -1778,6 +1999,7 @@ public enum L10n {
         showWeekNumbersColumn: "左端に週番号を表示",
         rememberLastMonth: "前回表示した月を記憶",
         groupLunarAndHolidays: "旧暦・二十四節気・法定休日",
+        holidayRegionLabel: "祝日・休日の国/地域",
         showLunarCalendar: "旧暦を表示",
         showSolarTermsAndHolidays: "二十四節気と法定休日バッジを表示",
         statutoryDataLabel: "法定休日スケジュール（2015–2027 同梱）",
@@ -1879,8 +2101,8 @@ public enum L10n {
         untitledEvent: "(제목 없는 일정)",
         untitledReminder: "(제목 없는 미리 알림)",
         weekColumnHeader: "주",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "휴",
+        workDayBadge: "근",
         jumpYearMonthTooltip: "연/월 빠른 이동 (G)",
         pinnedTooltip: "데스크탑에 고정됨 — 클릭하여 해제 (P)",
         previousMonthTooltip: "이전 달 ([)",
@@ -1970,6 +2192,7 @@ public enum L10n {
         showWeekNumbersColumn: "왼쪽에 주차 열 표시",
         rememberLastMonth: "마지막으로 본 월 기억",
         groupLunarAndHolidays: "음력 및 법정 휴일",
+        holidayRegionLabel: "공휴일 국가/지역",
         showLunarCalendar: "음력 날짜 표시",
         showSolarTermsAndHolidays: "24절기 및 휴일/대체근무 배지 표시",
         statutoryDataLabel: "법정 휴일 데이터 (2015–2027 내장)",
@@ -2071,8 +2294,8 @@ public enum L10n {
         untitledEvent: "(Unbenannter Termin)",
         untitledReminder: "(Unbenannte Erinnerung)",
         weekColumnHeader: "KW",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Zu Jahr / Monat springen (G)",
         pinnedTooltip: "Angeheftet — zum Lösen klicken (P)",
         previousMonthTooltip: "Vorheriger Monat ([)",
@@ -2162,6 +2385,7 @@ public enum L10n {
         showWeekNumbersColumn: "Kalenderwochen-Spalte anzeigen",
         rememberLastMonth: "Zuletzt geöffneten Monat merken",
         groupLunarAndHolidays: "Mondkalender & Feiertage",
+        holidayRegionLabel: "Feiertagsregion",
         showLunarCalendar: "Chinesischen Mondkalender anzeigen",
         showSolarTermsAndHolidays: "24 Sonnenbegriffe & Feiertags-Badges anzeigen",
         statutoryDataLabel: "Feiertagsdaten (2015–2027 integriert)",
@@ -2263,8 +2487,8 @@ public enum L10n {
         untitledEvent: "(Événement sans titre)",
         untitledReminder: "(Rappel sans titre)",
         weekColumnHeader: "Sem",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Aller à l’année / au mois (G)",
         pinnedTooltip: "Épinglé au bureau — cliquer pour détacher (P)",
         previousMonthTooltip: "Mois précédent ([)",
@@ -2354,6 +2578,7 @@ public enum L10n {
         showWeekNumbersColumn: "Afficher la colonne des numéros de semaine",
         rememberLastMonth: "Mémoriser le dernier mois consulté",
         groupLunarAndHolidays: "Calendrier lunaire & jours fériés",
+        holidayRegionLabel: "Région des jours fériés",
         showLunarCalendar: "Afficher le calendrier lunaire chinois",
         showSolarTermsAndHolidays: "Afficher les 24 termes solaires et badges fériés",
         statutoryDataLabel: "Jours fériés officiels (2015–2027 inclus)",
@@ -2455,8 +2680,8 @@ public enum L10n {
         untitledEvent: "(Evento sin título)",
         untitledReminder: "(Recordatorio sin título)",
         weekColumnHeader: "Sem",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Ir a año / mes (G)",
         pinnedTooltip: "Fijado en el escritorio — clic para soltar (P)",
         previousMonthTooltip: "Mes anterior ([)",
@@ -2546,6 +2771,7 @@ public enum L10n {
         showWeekNumbersColumn: "Mostrar columna de número de semana",
         rememberLastMonth: "Recordar el último mes abierto",
         groupLunarAndHolidays: "Calendario lunar y festivos",
+        holidayRegionLabel: "Región de días festivos",
         showLunarCalendar: "Mostrar calendario lunar chino",
         showSolarTermsAndHolidays: "Mostrar 24 términos solares y festivos",
         statutoryDataLabel: "Festivos oficiales (2015–2027 incluidos)",
@@ -2647,8 +2873,8 @@ public enum L10n {
         untitledEvent: "(Wydarzenie bez tytułu)",
         untitledReminder: "(Przypomnienie bez tytułu)",
         weekColumnHeader: "Tyd",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Przejdź do roku / miesiąca (G)",
         pinnedTooltip: "Przypięto do biurka — kliknij, aby odpiąć (P)",
         previousMonthTooltip: "Poprzedni miesiąc ([)",
@@ -2738,6 +2964,7 @@ public enum L10n {
         showWeekNumbersColumn: "Pokaż kolumnę numerów tygodni",
         rememberLastMonth: "Zapamiętaj ostatnio otwarty miesiąc",
         groupLunarAndHolidays: "Kalendarz księżycowy i święta",
+        holidayRegionLabel: "Region dni ustawowo wolnych",
         showLunarCalendar: "Pokaż chiński kalendarz księżycowy",
         showSolarTermsAndHolidays: "Pokaż 24 okresy słoneczne i oznaczenia świąt",
         statutoryDataLabel: "Dane o dniach wolnych (2015–2027 wbudowane)",
@@ -2839,8 +3066,8 @@ public enum L10n {
         untitledEvent: "(Evento sem título)",
         untitledReminder: "(Lembrete sem título)",
         weekColumnHeader: "Sem",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "OFF",
+        workDayBadge: "WRK",
         jumpYearMonthTooltip: "Ir para Ano / Mês (G)",
         pinnedTooltip: "Fixado na mesa — clique para desafixar (P)",
         previousMonthTooltip: "Mês anterior ([)",
@@ -2930,6 +3157,7 @@ public enum L10n {
         showWeekNumbersColumn: "Mostrar coluna de número da semana",
         rememberLastMonth: "Lembrar último mês exibido",
         groupLunarAndHolidays: "Almanaque lunar e feriados",
+        holidayRegionLabel: "Região de feriados",
         showLunarCalendar: "Mostrar calendário lunar chinês",
         showSolarTermsAndHolidays: "Mostrar 24 termos solares e feriados",
         statutoryDataLabel: "Feriados oficiais (2015–2027 incluídos)",
@@ -3031,8 +3259,8 @@ public enum L10n {
         untitledEvent: "(Подія без назви)",
         untitledReminder: "(Нагадування без назви)",
         weekColumnHeader: "Тиж",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "ВИХ",
+        workDayBadge: "РОБ",
         jumpYearMonthTooltip: "Швидкий перехід до року / місяця (G)",
         pinnedTooltip: "Закріплено на столі — натисніть, щоб відкріпити (P)",
         previousMonthTooltip: "Попередній місяць ([)",
@@ -3122,6 +3350,7 @@ public enum L10n {
         showWeekNumbersColumn: "Показувати стовпець номерів тижнів",
         rememberLastMonth: "Пам’ятати останній відкритий місяць",
         groupLunarAndHolidays: "Місячний календар і свята",
+        holidayRegionLabel: "Регіон державних свят",
         showLunarCalendar: "Показувати китайський місячний календар",
         showSolarTermsAndHolidays: "Показувати 24 сонячні сезони та позначки вихідних",
         statutoryDataLabel: "Графік офіційних свят (2015–2027 вбудовано)",
@@ -3223,8 +3452,8 @@ public enum L10n {
         untitledEvent: "(Событие без названия)",
         untitledReminder: "(Напоминание без названия)",
         weekColumnHeader: "Нед",
-        offDayBadge: "休",
-        workDayBadge: "班",
+        offDayBadge: "ВЫХ",
+        workDayBadge: "РАБ",
         jumpYearMonthTooltip: "Быстрый переход к году / месяцу (G)",
         pinnedTooltip: "Закреплено на столе — нажмите, чтобы открепить (P)",
         previousMonthTooltip: "Предыдущий месяц ([)",
@@ -3314,6 +3543,7 @@ public enum L10n {
         showWeekNumbersColumn: "Показывать столбец номеров недель",
         rememberLastMonth: "Запоминать последний открытый месяц",
         groupLunarAndHolidays: "Лунный календарь и праздники",
+        holidayRegionLabel: "Регион государственных праздников",
         showLunarCalendar: "Показывать китайский лунный календарь",
         showSolarTermsAndHolidays: "Показывать 24 солнечных сезона и метки выходных",
         statutoryDataLabel: "График официальных выходных (2015–2027 встроено)",

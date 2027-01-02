@@ -320,11 +320,21 @@ struct TokiCoreTests {
 
         let hosting = NSHostingView(rootView: PopoverRootView(store: store))
         hosting.layoutSubtreeIfNeeded()
-        let size = hosting.fittingSize
+        let denseSize = hosting.fittingSize
 
         // Must never collapse to 207px wide nor overflow to 1050px tall!
-        #expect(size.width >= 340 && size.width <= 380)
-        #expect(size.height >= 380 && size.height <= 740)
+        #expect(denseSize.width >= 340 && denseSize.width <= 380)
+        #expect(denseSize.height >= 380 && denseSize.height <= 740)
+
+        // Switching to a date with 0 events must keep popover width & height strictly stable (zero bounce/flicker)
+        if let emptyDay = Calendar.current.date(byAdding: .day, value: 20, to: base) {
+            store.selectDate(emptyDay)
+            hosting.rootView = PopoverRootView(store: store)
+            hosting.layoutSubtreeIfNeeded()
+            let emptySize = hosting.fittingSize
+            #expect(abs(emptySize.width - denseSize.width) < 1.0)
+            #expect(abs(emptySize.height - denseSize.height) < 1.0)
+        }
     }
 
     @Test("L10n: All 12 Supported Languages, Locale Resolution, and Multi-Locale Formatting")
@@ -481,7 +491,7 @@ struct TokiCoreTests {
         #expect(xmasHant.subtitle == "聖誕節")
         let laborHant = engine.dayInfo(for: makeDate(2025, 5, 1), showLunar: true, language: .zhHant, timeZone: shanghaiTZ)
         #expect(laborHant.subtitle == "勞動節")
-        let oct1EN = engine.dayInfo(for: makeDate(2026, 10, 1), showLunar: false, language: .en, timeZone: shanghaiTZ)
+        let oct1EN = engine.dayInfo(for: makeDate(2026, 10, 1), showLunar: false, language: .en, holidayRegion: .us, timeZone: shanghaiTZ)
         #expect(oct1EN.festivalName == nil)
         let xmasDE = engine.dayInfo(for: makeDate(2026, 12, 25), showLunar: false, language: .de, timeZone: shanghaiTZ)
         #expect(xmasDE.subtitle == "Weihnachten")
@@ -493,6 +503,7 @@ struct TokiCoreTests {
 
         let settings = AppSettings(defaults: defaults)
         settings.appLanguage = .en
+        settings.holidayRegion = .none
         settings.showLunar = false
         let store = AppStore(settings: settings)
         let jan2027 = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1))!
@@ -663,5 +674,223 @@ struct TokiCoreTests {
             #expect(abs(host.fittingSize.width - widgetSize.pointSize.width) <= 2.0)
             #expect(abs(host.fittingSize.height - widgetSize.pointSize.height) <= 2.0)
         }
+    }
+
+    @Test("GlobalHolidayEngine: 17-Region Offline Bundles, Localized Badges, Make-up Workdays, and Algorithmic Fallback")
+    func verifyGlobalStatutoryHolidaysAcrossRegions() {
+        let engine = AlmanacEngine()
+
+        // 1. System region auto-resolution & non-bundled explicit region safety
+        #expect(HolidayRegion.resolveSystem(regionCode: "CN", preferredLanguages: ["en-US"]) == .cn)
+        #expect(HolidayRegion.resolveSystem(regionCode: "US", preferredLanguages: ["zh-Hans"]) == .us)
+        #expect(HolidayRegion.resolveSystem(regionCode: "JP", preferredLanguages: ["en-US"]) == .jp)
+        #expect(HolidayRegion.resolveSystem(regionCode: "HK", preferredLanguages: ["zh-Hant-HK"]) == .hk)
+        #expect(HolidayRegion.resolveSystem(regionCode: "TW", preferredLanguages: ["zh-Hant-TW"]) == .tw)
+        #expect(HolidayRegion.resolveSystem(regionCode: "GB", preferredLanguages: ["en-GB"]) == .gb)
+        #expect(HolidayRegion.resolveSystem(regionCode: "IT", preferredLanguages: ["it-IT"]) == .none)
+        #expect(HolidayRegion.resolveSystem(regionCode: nil, preferredLanguages: ["zh-Hant-TW"]) == .tw)
+
+        // 2. All 17 concrete regions must yield valid statutory holidays in 2027
+        #expect(HolidayRegion.concreteRegions.count == 17)
+        for region in HolidayRegion.concreteRegions {
+            let janCells = engine.monthGrid(
+                for: makeDate(2027, 1, 1),
+                showLunar: false,
+                showHolidaysAndTerms: true,
+                language: .en,
+                holidayRegion: region,
+                timeZone: shanghaiTZ
+            )
+            let hasOffDay = janCells.contains { $0.statutoryBadge == .offDay }
+            #expect(hasOffDay == true)
+        }
+
+        // 3. United States: 2027-11-25 Thanksgiving (EN & zh-Hans), while May 1 & Oct 1 must NOT be marked as US holidays
+        let usThanksgivingEN = engine.dayInfo(
+            for: makeDate(2027, 11, 25),
+            showLunar: false,
+            language: .en,
+            holidayRegion: .us,
+            timeZone: shanghaiTZ
+        )
+        #expect(usThanksgivingEN.statutoryBadge == .offDay)
+        #expect(usThanksgivingEN.subtitle == "Thanksgiving Day")
+
+        let usThanksgivingZH = engine.dayInfo(
+            for: makeDate(2027, 11, 25),
+            showLunar: true,
+            language: .zhHans,
+            holidayRegion: .us,
+            timeZone: shanghaiTZ
+        )
+        #expect(usThanksgivingZH.statutoryBadge == .offDay)
+        #expect(usThanksgivingZH.subtitle == "感恩节")
+
+        let usMay1 = engine.dayInfo(
+            for: makeDate(2027, 5, 1),
+            showLunar: false,
+            language: .en,
+            holidayRegion: .us,
+            timeZone: shanghaiTZ
+        )
+        #expect(usMay1.statutoryBadge == nil)
+        #expect(usMay1.festivalName == nil)
+
+        let usOct1ZH = engine.dayInfo(
+            for: makeDate(2027, 10, 1),
+            showLunar: true,
+            language: .zhHans,
+            holidayRegion: .us,
+            timeZone: shanghaiTZ
+        )
+        #expect(usOct1ZH.statutoryBadge == nil)
+        #expect(usOct1ZH.subtitle != "国庆节")
+
+        // 4. Japan: 2027-01-11 Coming of Age Day in JA, EN, and zh-Hans
+        let jpAdultJA = engine.dayInfo(for: makeDate(2027, 1, 11), showLunar: false, language: .ja, holidayRegion: .jp, timeZone: shanghaiTZ)
+        #expect(jpAdultJA.statutoryBadge == .offDay)
+        #expect(jpAdultJA.subtitle == "成人の日")
+
+        let jpAdultZH = engine.dayInfo(for: makeDate(2027, 1, 11), showLunar: true, language: .zhHans, holidayRegion: .jp, timeZone: shanghaiTZ)
+        #expect(jpAdultZH.subtitle == "成人之日")
+
+        // 5. Hong Kong & Taiwan: HKSAR Establishment Day (Jul 1) vs Taiwan Double Tenth Day (Oct 10) & Make-up Workday (補行上班)
+        let hkJul1 = engine.dayInfo(for: makeDate(2027, 7, 1), showLunar: true, language: .zhHant, holidayRegion: .hk, timeZone: shanghaiTZ)
+        #expect(hkJul1.statutoryBadge == .offDay)
+        #expect(hkJul1.subtitle.contains("香港"))
+
+        let twOct10 = engine.dayInfo(for: makeDate(2026, 10, 10), showLunar: true, language: .zhHant, holidayRegion: .tw, timeZone: shanghaiTZ)
+        #expect(twOct10.statutoryBadge == .offDay)
+        #expect(twOct10.subtitle == "國慶日")
+
+        let twMakeUpWorkday = engine.dayInfo(for: makeDate(2024, 2, 17), showLunar: true, language: .zhHant, holidayRegion: .tw, timeZone: shanghaiTZ)
+        #expect(twMakeUpWorkday.statutoryBadge == .workDay)
+        #expect(twMakeUpWorkday.subtitleKind == .lunarDay)
+
+        // 6. UK (GB-ENG Bank Holiday inclusion) & Germany
+        let gbEasterMon = engine.dayInfo(for: makeDate(2027, 3, 29), showLunar: false, language: .en, holidayRegion: .gb, timeZone: shanghaiTZ)
+        #expect(gbEasterMon.statutoryBadge == .offDay)
+        #expect(gbEasterMon.subtitle == "Easter Monday")
+
+        let deUnity = engine.dayInfo(for: makeDate(2027, 10, 3), showLunar: false, language: .de, holidayRegion: .de, timeZone: shanghaiTZ)
+        #expect(deUnity.statutoryBadge == .offDay)
+        #expect(deUnity.subtitle == "Tag der Deutschen Einheit")
+
+        // 7. Pure-Swift algorithmic fallback for far-future years outside 2020–2028 JSON (e.g. 2032)
+        let us2032Thanksgiving = engine.dayInfo(for: makeDate(2032, 11, 25), showLunar: false, language: .en, holidayRegion: .us, timeZone: shanghaiTZ)
+        #expect(us2032Thanksgiving.statutoryBadge == .offDay)
+        #expect(us2032Thanksgiving.subtitle == "Thanksgiving Day")
+
+        let de2032EasterMon = engine.dayInfo(for: makeDate(2032, 3, 29), showLunar: false, language: .de, holidayRegion: .de, timeZone: shanghaiTZ)
+        #expect(de2032EasterMon.statutoryBadge == .offDay)
+        #expect(de2032EasterMon.subtitle == "Ostermontag")
+
+        // 8. Localized statutory badge labels across CJK, Latin, and Cyrillic languages
+        #expect(L10n.strings(for: ResolvedLanguage.zhHans).offDayBadge == "休")
+        #expect(L10n.strings(for: ResolvedLanguage.ja).workDayBadge == "出")
+        #expect(L10n.strings(for: ResolvedLanguage.ko).offDayBadge == "휴")
+        #expect(L10n.strings(for: ResolvedLanguage.en).offDayBadge == "OFF")
+        #expect(L10n.strings(for: ResolvedLanguage.de).offDayBadge == "OFF")
+        #expect(L10n.strings(for: ResolvedLanguage.uk).offDayBadge == "ВИХ")
+        #expect(L10n.strings(for: ResolvedLanguage.ru).offDayBadge == "ВЫХ")
+
+        // 9. Regressions: cross-year US Dec 31 observed New Year's Day, Taiwan 2026–2027 & 2020 調整上班, non-US Independence Day compaction, and CN 2028+ fallback + English localization
+        let usCrossYear2027 = engine.dayInfo(for: makeDate(2027, 12, 31), showLunar: false, language: .en, holidayRegion: .us, timeZone: shanghaiTZ)
+        #expect(usCrossYear2027.statutoryBadge == .offDay)
+        #expect(usCrossYear2027.subtitle == "New Year's Day")
+
+        let usCrossYear2021 = engine.dayInfo(for: makeDate(2021, 12, 31), showLunar: false, language: .en, holidayRegion: .us, timeZone: shanghaiTZ)
+        #expect(usCrossYear2021.statutoryBadge == .offDay)
+
+        let twQingming2026 = engine.dayInfo(for: makeDate(2026, 4, 5), showLunar: false, language: .en, holidayRegion: .tw, timeZone: shanghaiTZ)
+        #expect(twQingming2026.statutoryBadge == .offDay)
+        #expect(twQingming2026.subtitle == "Tomb Sweeping Day")
+
+        let twTeachers2026 = engine.dayInfo(for: makeDate(2026, 9, 28), showLunar: false, language: .en, holidayRegion: .tw, timeZone: shanghaiTZ)
+        #expect(twTeachers2026.statutoryBadge == .offDay)
+        #expect(twTeachers2026.subtitle == "Teachers' Day")
+
+        let twMakeup2020 = engine.dayInfo(for: makeDate(2020, 9, 26), showLunar: true, language: .zhHant, holidayRegion: .tw, timeZone: shanghaiTZ)
+        #expect(twMakeup2020.statutoryBadge == .workDay)
+        #expect(twMakeup2020.subtitleKind == .lunarDay)
+
+        #expect(L10n.compactGridHolidayTitle("Independence Day") == "Independence")
+
+        let cn2028Oct1EN = engine.dayInfo(for: makeDate(2028, 10, 1), showLunar: false, language: .en, holidayRegion: .cn, timeZone: shanghaiTZ)
+        #expect(cn2028Oct1EN.statutoryBadge == .offDay)
+        #expect(cn2028Oct1EN.subtitle == "National Day")
+
+        let cn2026SpringEN = engine.dayInfo(for: makeDate(2026, 2, 17), showLunar: false, language: .en, holidayRegion: .cn, timeZone: shanghaiTZ)
+        #expect(cn2026SpringEN.statutoryBadge == .offDay)
+        #expect(cn2026SpringEN.subtitle == "Spring Festival")
+
+        // 10. Regressions: no duplicate "(休)"/"(班)" subtitles, language-linked auto holiday region, mismatched subscribed holiday filtering, and Japanese Kanji lunar festivals
+        #expect(HolidayRegion.system.resolved(for: .ja, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .jp)
+        #expect(HolidayRegion.system.resolved(for: .ko, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .kr)
+        #expect(HolidayRegion.system.resolved(for: .de, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .de)
+        #expect(HolidayRegion.system.resolved(for: .en, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .us)
+        #expect(HolidayRegion.system.resolved(for: .en, systemRegionCode: "GB", preferredLanguages: ["en-GB"]) == .gb)
+        #expect(HolidayRegion.system.resolved(for: .zhHant, systemRegionCode: "HK", preferredLanguages: ["zh-Hant-HK"]) == .hk)
+        #expect(HolidayRegion.system.resolved(for: .zhHant, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .tw)
+        #expect(HolidayRegion.cn.resolved(for: .ja, systemRegionCode: "CN", preferredLanguages: ["zh-Hans-CN"]) == .cn)
+
+        let cnJan2 = engine.dayInfo(for: makeDate(2027, 1, 2), showLunar: true, language: .zhHans, holidayRegion: .cn, timeZone: shanghaiTZ)
+        #expect(cnJan2.statutoryBadge == .offDay)
+        let cnJan2WithExt = cnJan2.applyingExternalHoliday("元旦 (休)", showHolidays: true)
+        #expect(cnJan2WithExt.subtitle == cnJan2.subtitle)
+        #expect(!cnJan2WithExt.subtitle.contains("休"))
+        #expect(DayAlmanacInfo.isStatutoryBridgeAnnotation("春节[休]") == true)
+        #expect(DayAlmanacInfo.isStatutoryBridgeAnnotation("国庆调休") == true)
+
+        let cnJan31 = engine.dayInfo(for: makeDate(2027, 1, 31), showLunar: true, language: .zhHans, holidayRegion: .cn, timeZone: shanghaiTZ)
+        #expect(cnJan31.statutoryBadge == .workDay)
+        let cnJan31WithExt = cnJan31.applyingExternalHoliday("春节 (班)", showHolidays: true)
+        #expect(cnJan31WithExt.subtitle == cnJan31.subtitle)
+        #expect(!cnJan31WithExt.subtitle.contains("班"))
+
+        let jaXiaoHan = engine.dayInfo(for: makeDate(2027, 1, 5), showLunar: true, language: .ja, holidayRegion: .jp, timeZone: shanghaiTZ)
+        #expect(jaXiaoHan.subtitle == "小寒")
+        #expect(jaXiaoHan.subtitleKind == .solarTerm)
+        let jaXiaoHanWithExt = jaXiaoHan.applyingExternalHoliday("小寒", showHolidays: true)
+        #expect(jaXiaoHanWithExt.subtitleKind == .solarTerm)
+
+        let jaLaba = engine.dayInfo(for: makeDate(2027, 1, 15), showLunar: true, language: .ja, holidayRegion: .jp, timeZone: shanghaiTZ)
+        #expect(jaLaba.subtitle == "臘八節")
+
+        // Verify international holiday calendar region detection (including Japanese "中国の祝日" and trailing "US"/"UK")
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("中国の祝日") == .cn)
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("中国假日") == .cn)
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("Jours fériés en Chine") == .cn)
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("중국 공휴일") == .cn)
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("Holidays in US") == .us)
+        #expect(HolidayRegion.inferFromHolidayCalendarTitle("Holidays in UK") == .gb)
+        #expect(L10n.holidayRegionName(.system, language: .fr, resolvedAutoRegion: .fr) == "Automatique (France)")
+        #expect(L10n.holidayRegionName(.system, language: .es, resolvedAutoRegion: .es) == "Automático (España)")
+
+        let cnSubHolidayItem = AgendaItem(
+            id: "cn-oct1",
+            entityIdentifier: "cn-oct1",
+            kind: .event,
+            title: "国庆节",
+            calendarID: "cn-hol",
+            calendarTitle: "中国の祝日",
+            color: .holidayGreen,
+            startDate: makeDate(2027, 10, 1),
+            endDate: makeDate(2027, 10, 2),
+            isAllDay: true,
+            isRecurring: false,
+            location: nil,
+            notes: nil,
+            url: nil,
+            meeting: nil,
+            alertMinutesBefore: nil,
+            isHolidayEvent: true
+        )
+        let filteredForJP = DayAlmanacInfo.extractExternalHolidays(
+            from: [cnSubHolidayItem],
+            holidayCalendarIDs: ["cn-hol"],
+            activeRegion: .jp
+        )
+        #expect(filteredForJP.isEmpty)
     }
 }

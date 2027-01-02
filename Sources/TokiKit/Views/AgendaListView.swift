@@ -3,10 +3,9 @@ import SwiftUI
 
 public struct AgendaListView: View {
     @Bindable var store: AppStore
-    @LocalState private var measuredContentHeight: CGFloat = 140
     @LocalState private var hoveredItemID: String? = nil
 
-    private static let maxScrollHeight: CGFloat = 272
+    public static let stableSectionHeight: CGFloat = 200
 
     public init(store: AppStore) {
         self.store = store
@@ -23,21 +22,17 @@ public struct AgendaListView: View {
     public var body: some View {
         let sections = store.agendaSections
 
-        if sections.isEmpty {
-            emptyStateView
-        } else {
-            ScrollView(.vertical, showsIndicators: measuredContentHeight > Self.maxScrollHeight) {
-                sectionsStack(sections)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { newHeight in
-                        if newHeight > 10 && abs(newHeight - measuredContentHeight) >= 0.5 {
-                            measuredContentHeight = newHeight
-                        }
-                    }
+        Group {
+            if sections.isEmpty {
+                emptyStateView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else {
+                ScrollView(.vertical, showsIndicators: true) {
+                    sectionsStack(sections)
+                }
             }
-            .frame(height: min(max(measuredContentHeight, 68), Self.maxScrollHeight))
         }
+        .frame(height: Self.stableSectionHeight)
     }
 
     private func sectionsStack(_ sections: [AgendaDaySection]) -> some View {
@@ -50,7 +45,7 @@ public struct AgendaListView: View {
                             item: item,
                             language: lang,
                             strings: s,
-                            isOngoing: item.isOngoing(at: store.now),
+                            isOngoing: item.isOngoing(at: store.currentMinute),
                             isSelectedForDetail: store.activeDetailItem?.id == item.id,
                             isHovered: hoveredItemID == item.id,
                             onHoverChanged: { hovering in
@@ -81,7 +76,7 @@ public struct AgendaListView: View {
     }
 
     private func daySectionHeader(_ info: DayAlmanacInfo) -> some View {
-        HStack {
+        HStack(spacing: 6) {
             Text(
                 L10n.formatAgendaSectionDate(
                     info.date,
@@ -92,13 +87,34 @@ public struct AgendaListView: View {
             )
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(.secondary)
+            .lineLimit(1)
 
-            Spacer()
+            if let badge = info.statutoryBadge {
+                Text(badge == .offDay ? s.offDayBadge : s.workDayBadge)
+                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4.5)
+                    .padding(.vertical, 1)
+                    .background(
+                        badge == .offDay ? RGBColor.holidayGreen.swiftUIColor : RGBColor.workdayAmber.swiftUIColor,
+                        in: Capsule()
+                    )
+            }
+
+            if let fest = info.festivalName, !fest.isEmpty {
+                Text(fest)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(RGBColor.coralAccent.swiftUIColor)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
 
             if store.settings.showLunar {
                 Text("\(info.ganZhiZodiacYear) \(info.lunarFullText)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, 2)
@@ -116,6 +132,7 @@ public struct AgendaListView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.84)
                 Spacer()
                 Button {
                     store.isQuickEntryVisible = true

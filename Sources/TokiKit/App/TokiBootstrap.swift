@@ -242,11 +242,31 @@ public enum TokiBootstrap {
         )
 
         store.settings.appLanguage = .de
+        store.settings.holidayRegion = .de
+        store.settings.showLunar = false
+        store.jumpToYearMonth(year: 2026, month: 12)
+        store.rebuildAllDerivedCaches()
         renderSnapshot(
             view: PopoverRootView(store: store),
             appearance: NSAppearance(named: .darkAqua),
             to: outURL.appendingPathComponent("popover-de-dark.png")
         )
+
+        store.settings.appLanguage = .en
+        store.settings.holidayRegion = .us
+        store.settings.showLunar = false
+        store.jumpToYearMonth(year: 2027, month: 11)
+        store.rebuildAllDerivedCaches()
+        renderSnapshot(
+            view: PopoverRootView(store: store),
+            appearance: NSAppearance(named: .aqua),
+            to: outURL.appendingPathComponent("popover-us-nov.png")
+        )
+
+        store.settings.holidayRegion = .cn
+        store.settings.showLunar = true
+        store.jumpToToday()
+        store.rebuildAllDerivedCaches()
 
         store.settings.appLanguage = .en
         let sampleDraft = EventDraft(

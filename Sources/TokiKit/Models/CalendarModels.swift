@@ -104,10 +104,27 @@ public struct DayAlmanacInfo: Sendable, Equatable, Identifiable {
         )
     }
 
+    private static let statutoryBridgeMarkers: [String] = [
+        "(休)", "（休）", "[休]", "【休】",
+        "(班)", "（班）", "[班]", "【班】",
+        "(休假)", "（休假）", "(放假)", "（放假）",
+        "(补假)", "（补假）", "(補假)", "（補假）", "补假", "補假",
+        "(补班)", "（补班）", "(補班)", "（補班）", "补班", "補班",
+        "(调休)", "（调休）", "(調休)", "（調休）", "调休", "調休",
+        "(上班)", "（上班）", "(工作日)", "（工作日）",
+        "補行上班", "調整上班", "調整放假", "补行上班", "调休上班",
+        "(workday)", "(make-up workday)", "(makeup workday)",
+        "(holiday)", "(off)", "(in lieu)", "(substitute)"
+    ]
+
+    public static func isStatutoryBridgeAnnotation(_ title: String) -> Bool {
+        let lower = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !lower.isEmpty else { return false }
+        return statutoryBridgeMarkers.contains { lower.contains($0) }
+    }
+
     public func applyingExternalHoliday(
         _ holidayTitle: String?,
-        language: ResolvedLanguage,
-        showLunar: Bool,
         showHolidays: Bool
     ) -> DayAlmanacInfo {
         guard showHolidays,
@@ -115,9 +132,12 @@ public struct DayAlmanacInfo: Sendable, Equatable, Identifiable {
               !raw.isEmpty else {
             return self
         }
-        let shouldApply = !language.isChineseFamily
-            || !showLunar
-            || subtitle.isEmpty
+        // Never duplicate statutory off/workday bridge annotations (e.g. Apple Chinese Holidays "元旦 (休)", "春节 (班)")
+        if Self.isStatutoryBridgeAnnotation(raw) {
+            return self
+        }
+        // Never overwrite Toki's own localized festival or astronomical solar term
+        let shouldApply = subtitle.isEmpty
             || subtitleKind == .lunarDay
             || subtitleKind == .lunarMonthStart
         guard shouldApply else { return self }
@@ -127,10 +147,24 @@ public struct DayAlmanacInfo: Sendable, Equatable, Identifiable {
     public static func extractExternalHolidays(
         from items: [AgendaItem],
         holidayCalendarIDs: Set<String> = [],
+        activeRegion: HolidayRegion? = nil,
         calendar: Calendar = .current
     ) -> [Date: String] {
+        let resolvedActive: HolidayRegion? = {
+            guard let activeRegion else { return nil }
+            let r = activeRegion.resolved
+            return r == .none ? nil : r
+        }()
         var map: [Date: String] = [:]
         for item in items where item.isAllDay && (item.isHolidayEvent || holidayCalendarIDs.contains(item.calendarID)) {
+            if let resolvedActive,
+               let calendarRegion = HolidayRegion.inferFromHolidayCalendarTitle(item.calendarTitle),
+               calendarRegion != resolvedActive {
+                continue
+            }
+            if isStatutoryBridgeAnnotation(item.title) {
+                continue
+            }
             let startDay = calendar.startOfDay(for: item.startDate)
             let endDay = calendar.startOfDay(for: max(item.endDate.addingTimeInterval(-1), item.startDate))
             var cursor = startDay

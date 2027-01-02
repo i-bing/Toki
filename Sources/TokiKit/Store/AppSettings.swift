@@ -242,6 +242,10 @@ public final class AppSettings {
         didSet { defaults.set(showHolidaysAndSolarTerms, forKey: "showHolidaysAndSolarTerms") }
     }
 
+    public var holidayRegion: HolidayRegion {
+        didSet { defaults.set(holidayRegion.rawValue, forKey: "holidayRegion") }
+    }
+
     // MARK: - Tab 3: Schedule
     public var showAgendaList: Bool {
         didSet { defaults.set(showAgendaList, forKey: "showAgendaList") }
@@ -352,6 +356,7 @@ public final class AppSettings {
         self.rememberLastMonth = boolVal("rememberLastMonth", fallback: false)
         self.showLunar = boolVal("showLunar", fallback: true)
         self.showHolidaysAndSolarTerms = boolVal("showHolidaysAndSolarTerms", fallback: true)
+        self.holidayRegion = HolidayRegion(rawValue: defaults.string(forKey: "holidayRegion") ?? "") ?? .system
 
         self.showAgendaList = boolVal("showAgendaList", fallback: true)
         self.agendaDaysCount = intVal("agendaDaysCount", fallback: 7)
@@ -377,6 +382,10 @@ public final class AppSettings {
 
     public var resolvedLanguage: ResolvedLanguage {
         appLanguage.resolved
+    }
+
+    public var resolvedHolidayRegion: HolidayRegion {
+        holidayRegion.resolved(for: appLanguage)
     }
 
     public var strings: L10nStrings {
@@ -474,6 +483,7 @@ public struct WidgetPreferencesSnapshot: Sendable, Equatable {
     public let firstWeekday: Int
     public let showLunar: Bool
     public let showHolidaysAndSolarTerms: Bool
+    public let holidayRegion: HolidayRegion
     public let showEventDots: Bool
     public let use24Hour: Bool
     public let hiddenCalendarIDs: Set<String>
@@ -495,7 +505,10 @@ public struct WidgetPreferencesSnapshot: Sendable, Equatable {
         }
 
         let rawLang = (rawObject("appLanguage") as? String) ?? ""
-        let lang = AppLanguage(rawValue: rawLang)?.resolved ?? ResolvedLanguage.fromSystem()
+        let appLang = AppLanguage(rawValue: rawLang) ?? .system
+        let lang = appLang.resolved
+        let rawRegion = (rawObject("holidayRegion") as? String) ?? ""
+        let holidayRegion = (HolidayRegion(rawValue: rawRegion) ?? .system).resolved(for: appLang)
         let hidden = Set((rawObject("hiddenCalendarIDs") as? [String]) ?? [])
 
         return WidgetPreferencesSnapshot(
@@ -503,6 +516,7 @@ public struct WidgetPreferencesSnapshot: Sendable, Equatable {
             firstWeekday: intVal("firstWeekday", defaultValue: 1),
             showLunar: boolVal("showLunar", defaultValue: true),
             showHolidaysAndSolarTerms: boolVal("showHolidaysAndSolarTerms", defaultValue: true),
+            holidayRegion: holidayRegion,
             showEventDots: boolVal("showEventDots", defaultValue: true),
             use24Hour: boolVal("menuBarUse24Hour", defaultValue: true),
             hiddenCalendarIDs: hidden

@@ -26,6 +26,7 @@ public final class AlmanacEngine: @unchecked Sendable {
         let showLunar: Bool
         let showHolidaysAndTerms: Bool
         let language: ResolvedLanguage
+        let holidayRegion: HolidayRegion
     }
 
     private static let heavenlyStems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
@@ -63,6 +64,39 @@ public final class AlmanacEngine: @unchecked Sendable {
         "12-8": "腊八节"
     ]
 
+    private static let statutoryCNLunarKeys: Set<String> = ["1-1", "5-5", "8-15"]
+
+    private static let syncSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 30
+        return URLSession(configuration: config)
+    }()
+
+    private static let cachedBundledHolidaysDirectory: URL? = {
+        let fm = FileManager.default
+        if let mainResourceDir = Bundle.main.resourceURL {
+            let candidates = [
+                mainResourceDir.appendingPathComponent("Holidays", isDirectory: true),
+                mainResourceDir.appendingPathComponent("Toki_TokiKit.bundle/Holidays", isDirectory: true),
+                mainResourceDir.appendingPathComponent("Toki_TokiKit.bundle/Contents/Resources/Holidays", isDirectory: true)
+            ]
+            for dir in candidates where fm.fileExists(atPath: dir.path) {
+                return dir
+            }
+        }
+        for bundle in Bundle.allBundles + Bundle.allFrameworks {
+            if let probe = bundle.url(forResource: "2026", withExtension: "json", subdirectory: "Holidays") {
+                return probe.deletingLastPathComponent()
+            }
+        }
+        let sourceFallback = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/Holidays", isDirectory: true)
+        return fm.fileExists(atPath: sourceFallback.path) ? sourceFallback : nil
+    }()
+
     private let shanghaiTimeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
     private let utcTimeZone = TimeZone(secondsFromGMT: 0)!
 
@@ -70,9 +104,16 @@ public final class AlmanacEngine: @unchecked Sendable {
 
     public func invalidateCache() {
         lock.lock()
-        defer { lock.unlock() }
         holidayEntriesByYear.removeAll()
         monthGridCache.removeAll()
+        lock.unlock()
+        GlobalHolidayEngine.shared.invalidateCache()
+    }
+
+    public func trimMonthGridCache() {
+        lock.lock()
+        monthGridCache.removeAll()
+        lock.unlock()
     }
 
     public func monthGrid(
@@ -81,8 +122,10 @@ public final class AlmanacEngine: @unchecked Sendable {
         showLunar: Bool = true,
         showHolidaysAndTerms: Bool = true,
         language: ResolvedLanguage = .zhHans,
+        holidayRegion: HolidayRegion = .cn,
         timeZone: TimeZone = .current
     ) -> [DayAlmanacInfo] {
+        let effectiveRegion = holidayRegion.resolved
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         cal.firstWeekday = firstWeekday
@@ -97,7 +140,8 @@ public final class AlmanacEngine: @unchecked Sendable {
             firstWeekday: firstWeekday,
             showLunar: showLunar,
             showHolidaysAndTerms: showHolidaysAndTerms,
-            language: language
+            language: language,
+            holidayRegion: effectiveRegion
         )
 
         if timeZone.identifier == TimeZone.current.identifier {
@@ -122,17 +166,25 @@ public final class AlmanacEngine: @unchecked Sendable {
         var cells: [DayAlmanacInfo] = []
         cells.reserveCapacity(42)
 
+        var isoCal = Calendar(identifier: .iso8601)
+        isoCal.timeZone = timeZone
+        var chineseCal = Calendar(identifier: .chinese)
+        chineseCal.timeZone = timeZone
+
         for offset in 0..<42 {
             guard let cellDate = cal.date(byAdding: .day, value: offset, to: gridStart) else { continue }
             let isCurrent = cal.component(.month, from: cellDate) == month
             cells.append(
-                dayInfo(
+                buildDayInfo(
                     for: cellDate,
                     isCurrentMonth: isCurrent,
                     showLunar: showLunar,
                     showHolidaysAndTerms: showHolidaysAndTerms,
                     language: language,
-                    timeZone: timeZone
+                    effectiveRegion: effectiveRegion,
+                    greg: cal,
+                    isoCal: isoCal,
+                    chineseCal: chineseCal
                 )
             )
         }
@@ -155,14 +207,43 @@ public final class AlmanacEngine: @unchecked Sendable {
         showLunar: Bool = true,
         showHolidaysAndTerms: Bool = true,
         language: ResolvedLanguage = .zhHans,
+        holidayRegion: HolidayRegion = .cn,
         timeZone: TimeZone = .current
     ) -> DayAlmanacInfo {
+        let effectiveRegion = holidayRegion.resolved
         var greg = Calendar(identifier: .gregorian)
         greg.timeZone = timeZone
 
         var isoCal = Calendar(identifier: .iso8601)
         isoCal.timeZone = timeZone
 
+        var chineseCal = Calendar(identifier: .chinese)
+        chineseCal.timeZone = timeZone
+
+        return buildDayInfo(
+            for: date,
+            isCurrentMonth: isCurrentMonth,
+            showLunar: showLunar,
+            showHolidaysAndTerms: showHolidaysAndTerms,
+            language: language,
+            effectiveRegion: effectiveRegion,
+            greg: greg,
+            isoCal: isoCal,
+            chineseCal: chineseCal
+        )
+    }
+
+    private func buildDayInfo(
+        for date: Date,
+        isCurrentMonth: Bool,
+        showLunar: Bool,
+        showHolidaysAndTerms: Bool,
+        language: ResolvedLanguage,
+        effectiveRegion: HolidayRegion,
+        greg: Calendar,
+        isoCal: Calendar,
+        chineseCal: Calendar
+    ) -> DayAlmanacInfo {
         let normalizedDate = greg.startOfDay(for: date)
         let gComps = greg.dateComponents([.year, .month, .day, .weekday], from: normalizedDate)
         let gYear = gComps.year ?? 2026
@@ -175,8 +256,6 @@ public final class AlmanacEngine: @unchecked Sendable {
         // Probe noon in active timezone so midnight boundary shifts never distort Chinese lunar day
         let probeDate = greg.date(byAdding: .hour, value: 12, to: normalizedDate) ?? normalizedDate
 
-        var chineseCal = Calendar(identifier: .chinese)
-        chineseCal.timeZone = timeZone
         let lComps = chineseCal.dateComponents([.year, .month, .day, .isLeapMonth], from: probeDate)
         let cycleYear = max(lComps.year ?? 43, 1)
         let lMonth = min(max(lComps.month ?? 1, 1), 12)
@@ -196,37 +275,67 @@ public final class AlmanacEngine: @unchecked Sendable {
         let dateKey = String(format: "%04d-%02d-%02d", gYear, gMonth, gDay)
         let monthDayKey = String(format: "%02d-%02d", gMonth, gDay)
 
-        let statutoryEntry = showHolidaysAndTerms
-            ? holidayEntry(forYear: gYear, month: gMonth, dateKey: dateKey)
-            : nil
-        let statutoryBadge: StatutoryBadge? = {
-            guard let entry = statutoryEntry else { return nil }
-            return entry.isOffDay ? .offDay : .workDay
-        }()
+        let statutoryBadge: StatutoryBadge?
+        let regionalFestivalSubtitle: String?
 
+        if !showHolidaysAndTerms || effectiveRegion == .none {
+            statutoryBadge = nil
+            regionalFestivalSubtitle = nil
+        } else if effectiveRegion == .cn {
+            if let entry = holidayEntry(forYear: gYear, month: gMonth, dateKey: dateKey) {
+                statutoryBadge = entry.isOffDay ? .offDay : .workDay
+            } else {
+                statutoryBadge = nil
+            }
+            regionalFestivalSubtitle = nil
+        } else {
+            if let entry = GlobalHolidayEngine.shared.entry(for: effectiveRegion, year: gYear, dateKey: dateKey) {
+                statutoryBadge = entry.isOffDay ? .offDay : .workDay
+                regionalFestivalSubtitle = entry.displayName(in: language, region: effectiveRegion)
+            } else {
+                statutoryBadge = nil
+                regionalFestivalSubtitle = nil
+            }
+        }
+
+        let includeChineseAlmanacFestivals = showLunar || (effectiveRegion == .cn)
         let rawSolarTerm = showHolidaysAndTerms ? solarTerm(forYear: gYear, dateKey: dateKey) : nil
         let displaySolarTerm: String? = {
-            guard language.isChineseFamily || showLunar, let term = rawSolarTerm else { return nil }
-            return term == "清明" ? "清明节" : term
+            guard let term = rawSolarTerm else { return nil }
+            if term == "清明" && includeChineseAlmanacFestivals {
+                return L10n.localizedChineseTraditionalFestival("清明节", language: language)
+            }
+            guard showLunar || (effectiveRegion == .cn && language.isChineseFamily) else { return nil }
+            return term
         }()
 
-        // Detect traditional lunar festival (in Chinese / Lunar mode) + localized fixed solar holidays
-        var festivalName: String? = nil
-        if showHolidaysAndTerms {
-            if language.isChineseFamily || showLunar {
+        // Detect regional statutory holiday, traditional lunar festival, and localized fixed solar observances
+        var festivalName: String? = regionalFestivalSubtitle
+        if showHolidaysAndTerms && festivalName == nil {
+            if includeChineseAlmanacFestivals {
                 if !isLeap, let directLunarFestival = Self.lunarFestivals["\(lMonth)-\(lDay)"] {
-                    festivalName = directLunarFestival
+                    if showLunar || language.isChineseFamily || Self.statutoryCNLunarKeys.contains("\(lMonth)-\(lDay)") {
+                        festivalName = L10n.localizedChineseTraditionalFestival(directLunarFestival, language: language)
+                    }
                 } else if lMonth == 12 && (lDay == 29 || lDay == 30),
                           let nextNoon = greg.date(byAdding: .day, value: 1, to: probeDate) {
                     let nextLunar = chineseCal.dateComponents([.month, .day, .isLeapMonth], from: nextNoon)
                     if nextLunar.month == 1 && nextLunar.day == 1 && !(nextLunar.isLeapMonth ?? false) {
-                        festivalName = "除夕"
+                        festivalName = L10n.localizedChineseTraditionalFestival("除夕", language: language)
                     }
                 }
             }
 
+            if festivalName == nil, rawSolarTerm == "清明", includeChineseAlmanacFestivals {
+                festivalName = L10n.localizedChineseTraditionalFestival("清明节", language: language)
+            }
+
             if festivalName == nil {
-                festivalName = L10n.localizedFixedHoliday(monthDay: monthDayKey, language: language)
+                festivalName = L10n.localizedFixedHoliday(
+                    monthDay: monthDayKey,
+                    language: language,
+                    region: effectiveRegion
+                )
             }
         }
 
@@ -242,7 +351,7 @@ public final class AlmanacEngine: @unchecked Sendable {
             subtitleKind = .festival
         } else if let term = displaySolarTerm {
             subtitle = term
-            subtitleKind = term == "清明节" ? .festival : .solarTerm
+            subtitleKind = rawSolarTerm == "清明" ? .festival : .solarTerm
         } else if showLunar {
             if lDay == 1 {
                 subtitle = lunarMonthName
@@ -288,15 +397,22 @@ public final class AlmanacEngine: @unchecked Sendable {
         try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
 
         var updatedYears: [Int] = []
-        let session = URLSession.shared
+        let session = Self.syncSession
 
         for year in years {
+            try Task.checkCancellation()
             guard let url = URL(string: "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/\(year).json") else {
                 continue
             }
             let (data, response) = try await session.data(from: url)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            guard let http = response as? HTTPURLResponse else {
+                throw URLError(.badServerResponse)
+            }
+            if http.statusCode == 204 || http.statusCode == 404 {
                 continue
+            }
+            guard http.statusCode == 200 else {
+                throw URLError(.badServerResponse)
             }
             let parsed = try JSONDecoder().decode(HolidayCNFile.self, from: data)
             guard parsed.year == year else { continue }
@@ -340,36 +456,28 @@ public final class AlmanacEngine: @unchecked Sendable {
         return loaded[dateKey]
     }
 
-    private func loadHolidayFile(forYear year: Int) -> [String: HolidayCNFile.DayEntry] {
-        let fileName = "\(year).json"
-        var candidateURLs: [URL] = [
-            Self.appSupportHolidaysDirectory.appendingPathComponent(fileName)
-        ]
-
-        if let mainResourceDir = Bundle.main.resourceURL {
-            candidateURLs.append(mainResourceDir.appendingPathComponent("Holidays/\(fileName)"))
-            candidateURLs.append(
-                mainResourceDir.appendingPathComponent("Toki_TokiKit.bundle/Holidays/\(fileName)")
-            )
-            candidateURLs.append(
-                mainResourceDir.appendingPathComponent("Toki_TokiKit.bundle/Contents/Resources/Holidays/\(fileName)")
-            )
+    public static func bundledHolidayFileURLs(fileName: String, resourceStem: String) -> [URL] {
+        if let dir = cachedBundledHolidaysDirectory {
+            return [dir.appendingPathComponent(fileName)]
         }
-
-        // Safe bundle discovery without triggering Bundle.module fatalError in packaged .app
-        let bundleCandidates = Bundle.allBundles + Bundle.allFrameworks
-        for bundle in bundleCandidates {
-            if let url = bundle.url(forResource: "\(year)", withExtension: "json", subdirectory: "Holidays") {
-                candidateURLs.append(url)
+        var urls: [URL] = []
+        for bundle in Bundle.allBundles {
+            if let url = bundle.url(forResource: resourceStem, withExtension: "json", subdirectory: "Holidays") {
+                urls.append(url)
             }
         }
-
-        // SwiftPM build directory & source fallback for swift test / swift run
         let sourceFallback = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("Resources/Holidays/\(fileName)")
-        candidateURLs.append(sourceFallback)
+        urls.append(sourceFallback)
+        return urls
+    }
+
+    private func loadHolidayFile(forYear year: Int) -> [String: HolidayCNFile.DayEntry] {
+        let fileName = "\(year).json"
+        let candidateURLs = [Self.appSupportHolidaysDirectory.appendingPathComponent(fileName)]
+            + Self.bundledHolidayFileURLs(fileName: fileName, resourceStem: "\(year)")
 
         for url in candidateURLs where FileManager.default.fileExists(atPath: url.path) {
             if let data = try? Data(contentsOf: url),
@@ -383,7 +491,58 @@ public final class AlmanacEngine: @unchecked Sendable {
             }
         }
 
-        return [:]
+        return computeAlgorithmicCNHolidays(forYear: year)
+    }
+
+    private func computeAlgorithmicCNHolidays(forYear year: Int) -> [String: HolidayCNFile.DayEntry] {
+        guard (1970...2100).contains(year) else { return [:] }
+        var map: [String: HolidayCNFile.DayEntry] = [:]
+
+        func markOff(_ dateKey: String, _ name: String) {
+            map[dateKey] = HolidayCNFile.DayEntry(name: name, date: dateKey, isOffDay: true)
+        }
+
+        markOff(String(format: "%04d-01-01", year), "元旦")
+        markOff(String(format: "%04d-05-01", year), "劳动节")
+        for d in 1...3 {
+            markOff(String(format: "%04d-10-%02d", year, d), "国庆节")
+        }
+
+        let terms = computeSolarTerms(forYear: year)
+        for (dateKey, term) in terms where term == "清明" {
+            markOff(dateKey, "清明节")
+        }
+
+        var greg = Calendar(identifier: .gregorian)
+        greg.timeZone = shanghaiTimeZone
+        var chineseCal = Calendar(identifier: .chinese)
+        chineseCal.timeZone = shanghaiTimeZone
+
+        if let jan1 = greg.date(from: DateComponents(year: year, month: 1, day: 1, hour: 12)) {
+            for offset in 0..<366 {
+                guard let day = greg.date(byAdding: .day, value: offset, to: jan1) else { continue }
+                let gc = greg.dateComponents([.year, .month, .day], from: day)
+                guard gc.year == year else { continue }
+                let key = String(format: "%04d-%02d-%02d", year, gc.month ?? 1, gc.day ?? 1)
+                let lc = chineseCal.dateComponents([.month, .day, .isLeapMonth], from: day)
+                guard !(lc.isLeapMonth ?? false) else { continue }
+
+                if lc.month == 1 && (1...3).contains(lc.day ?? 0) {
+                    markOff(key, "春节")
+                } else if lc.month == 5 && lc.day == 5 {
+                    markOff(key, "端午节")
+                } else if lc.month == 8 && lc.day == 15 {
+                    markOff(key, "中秋节")
+                } else if lc.month == 12 && (lc.day == 29 || lc.day == 30),
+                          let next = greg.date(byAdding: .day, value: 1, to: day) {
+                    let nextLC = chineseCal.dateComponents([.month, .day, .isLeapMonth], from: next)
+                    if nextLC.month == 1 && nextLC.day == 1 && !(nextLC.isLeapMonth ?? false) {
+                        markOff(key, "除夕")
+                    }
+                }
+            }
+        }
+        return map
     }
 
     // MARK: - 24 Solar Terms (Jean Meeus Ch. 25 Astronomical Solver in Asia/Shanghai)

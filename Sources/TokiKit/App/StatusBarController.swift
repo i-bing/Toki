@@ -2,6 +2,7 @@ import AppKit
 import Carbon
 import Darwin
 import Observation
+import QuartzCore
 import SwiftUI
 
 private final class TokiFloatingPanel: NSPanel {
@@ -26,8 +27,12 @@ private final class TokiFloatingPanel: NSPanel {
     }
 }
 
+private final class TopAnchoredPanelContainerView: NSView {
+    override var isFlipped: Bool { true }
+}
+
 private final class IntrinsicSizingHostingView<Content: View>: NSHostingView<Content> {
-    var onIntrinsicSizeChange: ((NSSize) -> Void)?
+    var onIntrinsicSizeChange: ((NSSize) -> Bool)?
     private var lastReportedSize: NSSize = .zero
 
     override func layout() {
@@ -36,8 +41,9 @@ private final class IntrinsicSizingHostingView<Content: View>: NSHostingView<Con
         guard fitting.width > 50, fitting.height > 50 else { return }
         if abs(fitting.width - lastReportedSize.width) >= 1.0
             || abs(fitting.height - lastReportedSize.height) >= 1.0 {
-            lastReportedSize = fitting
-            onIntrinsicSizeChange?(fitting)
+            if onIntrinsicSizeChange?(fitting) == true {
+                lastReportedSize = fitting
+            }
         }
     }
 }
@@ -55,6 +61,9 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
 
     private var lastAnchorScreenRect: NSRect?
     private var lastAnchorScreen: NSScreen?
+    private var anchoredPanelTopY: CGFloat?
+    private var isResizingMainPanel: Bool = false
+    private var isTransitioningWindows: Bool = false
 
     private var editorWindow: NSWindow?
     private var settingsWindow: NSWindow?
@@ -127,6 +136,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             _ = store.settings.firstWeekday
             _ = store.settings.showLunar
             _ = store.settings.showHolidaysAndSolarTerms
+            _ = store.settings.holidayRegion
             _ = store.settings.showEventDots
             _ = store.settings.agendaDaysCount
         } onChange: { [weak self] in
@@ -254,6 +264,14 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     }
 
     public func showMainPanel(viaHotKey: Bool = false) {
+        // Keep Settings and the menu-bar popover mutually exclusive without triggering idle cache purge during handoff
+        isTransitioningWindows = true
+        defer { isTransitioningWindows = false }
+
+        if let settings = settingsWindow, settings.isVisible, settings.attachedSheet == nil {
+            settings.close()
+        }
+
         let (anchorRect, targetScreen) = resolveAnchorRectAndScreen(viaHotKey: viaHotKey)
         self.lastAnchorScreenRect = anchorRect
         self.lastAnchorScreen = targetScreen
@@ -268,13 +286,20 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             hosting = existingHosting
         } else {
             let newPanel = TokiFloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 346, height: 480))
+            newPanel.delegate = self
+            let container = TopAnchoredPanelContainerView(frame: NSRect(x: 0, y: 0, width: 346, height: 480))
             let newHosting = IntrinsicSizingHostingView(rootView: PopoverRootView(store: store))
+            newHosting.translatesAutoresizingMaskIntoConstraints = false
             newHosting.onIntrinsicSizeChange = { [weak self] newSize in
-                Task { @MainActor [weak self] in
-                    self?.resizeMainPanelKeepingTopPinned(to: newSize)
-                }
+                self?.resizeMainPanelKeepingTopPinned(to: newSize) ?? false
             }
-            newPanel.contentView = newHosting
+            container.addSubview(newHosting)
+            NSLayoutConstraint.activate([
+                newHosting.topAnchor.constraint(equalTo: container.topAnchor),
+                newHosting.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                newHosting.trailingAnchor.constraint(equalTo: container.trailingAnchor)
+            ])
+            newPanel.contentView = container
             self.mainPanel = newPanel
             self.mainHostingView = newHosting
             panel = newPanel
@@ -290,8 +315,12 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             anchorRect: anchorRect,
             screen: targetScreen
         )
+        self.anchoredPanelTopY = panelFrame.maxY
 
-        panel.setFrame(panelFrame, display: true)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        panel.setFrame(panelFrame, display: true, animate: false)
+        CATransaction.commit()
         panel.alphaValue = 1.0
         installActivePanelMonitorsIfNeeded()
 
@@ -306,11 +335,13 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         store.isYearMonthJumpVisible = false
 
         if let panel = mainPanel {
+            panel.delegate = nil
             panel.orderOut(nil)
             panel.contentView = nil
         }
         mainHostingView = nil
         mainPanel = nil
+        anchoredPanelTopY = nil
 
         removePanelMonitorsIfIdle()
         relieveMemoryIfAllWindowsClosed()
@@ -329,11 +360,12 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     private func recalculateAndApplyMainPanelFrame() {
         guard let hosting = mainHostingView else { return }
         hosting.layoutSubtreeIfNeeded()
-        resizeMainPanelKeepingTopPinned(to: hosting.fittingSize)
+        _ = resizeMainPanelKeepingTopPinned(to: hosting.fittingSize)
     }
 
-    private func resizeMainPanelKeepingTopPinned(to newIntrinsicSize: NSSize) {
-        guard let panel = mainPanel, panel.isVisible else { return }
+    @discardableResult
+    private func resizeMainPanelKeepingTopPinned(to newIntrinsicSize: NSSize) -> Bool {
+        guard !isResizingMainPanel, let panel = mainPanel, panel.isVisible else { return false }
         let screen = panel.screen ?? lastAnchorScreen ?? NSScreen.main ?? NSScreen.screens.first
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
 
@@ -342,21 +374,39 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         let targetHeight = max(min(ceil(newIntrinsicSize.height), maxAllowedHeight), 260)
 
         let currentFrame = panel.frame
-        guard abs(currentFrame.width - targetWidth) >= 1.0 || abs(currentFrame.height - targetHeight) >= 1.0 else {
-            return
-        }
-
-        let pinnedTopY = currentFrame.maxY
+        let pinnedTopY = anchoredPanelTopY ?? currentFrame.maxY
         var newX = currentFrame.midX - targetWidth * 0.5
         newX = min(max(newX, visible.minX + 8), visible.maxX - targetWidth - 8)
         let newY = max(pinnedTopY - targetHeight, visible.minY + 8)
 
         let updatedFrame = NSRect(x: round(newX), y: round(newY), width: targetWidth, height: targetHeight)
-        panel.setFrame(updatedFrame, display: true, animate: false)
+        guard abs(currentFrame.origin.x - updatedFrame.origin.x) >= 1.0
+            || abs(currentFrame.origin.y - updatedFrame.origin.y) >= 1.0
+            || abs(currentFrame.width - updatedFrame.width) >= 1.0
+            || abs(currentFrame.height - updatedFrame.height) >= 1.0 else {
+            return true
+        }
+
+        isResizingMainPanel = true
+        defer { isResizingMainPanel = false }
+
+        // display: false prevents nested displayIfNeeded()/layoutIfNeeded() recursion inside NSView.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        panel.setFrame(updatedFrame, display: false, animate: false)
+        CATransaction.commit()
 
         if detailPanel?.isVisible == true {
             repositionDetailPanelBesideMain()
         }
+        return true
+    }
+
+    public func windowDidMove(_ notification: Notification) {
+        guard !isResizingMainPanel,
+              let moved = notification.object as? NSWindow,
+              moved === mainPanel else { return }
+        anchoredPanelTopY = moved.frame.maxY
     }
 
     private func resolveAnchorRectAndScreen(viaHotKey: Bool) -> (NSRect, NSScreen) {
@@ -406,7 +456,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
         var x = anchorRect.midX - width * 0.5
         x = min(max(x, visible.minX + 8), visible.maxX - width - 8)
 
-        let topY = min(anchorRect.minY - 6, visible.maxY - 6)
+        let topY = min(anchorRect.minY - 4, visible.maxY - 4)
         let y = max(topY - height, visible.minY + 8)
 
         return NSRect(x: round(x), y: round(y), width: width, height: height)
@@ -427,6 +477,7 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
             Task { @MainActor [weak self] in
                 self?.repositionDetailPanelBesideMain()
             }
+            return true
         }
         hc.layoutSubtreeIfNeeded()
 
@@ -599,6 +650,9 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     }
 
     public func presentSettingsWindow() {
+        isTransitioningWindows = true
+        defer { isTransitioningWindows = false }
+
         // Close unpinned floating status-bar panel first so its .statusBar window level never steals key focus or blocks wheel scrolling
         if !store.isPinned && mainPanel?.isVisible == true {
             closeMainPanel()
@@ -684,7 +738,8 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
     }
 
     private func relieveMemoryIfAllWindowsClosed() {
-        guard mainPanel?.isVisible != true,
+        guard !isTransitioningWindows,
+              mainPanel?.isVisible != true,
               editorWindow?.isVisible != true,
               settingsWindow?.isVisible != true,
               desktopWidgetController?.isVisible != true else { return }
@@ -725,13 +780,18 @@ public final class StatusBarController: NSObject, NSWindowDelegate {
                 matching: [.leftMouseDown, .rightMouseDown]
             ) { [weak self] event in
                 guard let self else { return event }
-                if self.detailPanel?.isVisible == true,
-                   let win = event.window,
+                if let win = event.window,
                    win !== self.detailPanel,
                    win !== self.mainPanel,
+                   win !== self.statusItem.button?.window,
                    !win.className.contains("Menu"),
                    !win.className.contains("Popup") {
-                    self.closeDetailSidePanel()
+                    if self.detailPanel?.isVisible == true {
+                        self.closeDetailSidePanel()
+                    }
+                    if !self.store.isPinned && self.mainPanel?.isVisible == true {
+                        self.closeMainPanel()
+                    }
                 }
                 return event
             }
