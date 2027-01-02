@@ -27,7 +27,7 @@
   - `!待办 后天 下午3点半 提交周报`
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
 - **多時區狀態列與毛玻璃互動**：支援狀態列多時區時鐘格式（如 `HH:mm | HH:mm@UTC 'UTC'`）與下一場會議倒數；提供 5 檔毛玻璃材質（`Ultra Thin` ~ `純色不透明`）、淺色／深色主題自動切換、觸控式軌跡板雙指左右滑動切換月份、桌面置頂釘選，以及 `toki://` URL Scheme 自動化跳轉（`open toki://today` 或 `open toki://date/2026-12-31`）。
-- **純 Swift 6 極輕常駐體驗**：基於 `AppKit`（`NSStatusItem` / `NSPopover`）+ `SwiftUI`（`@Observable`）打造，常駐實體記憶體僅 ~30 MB，閒置 CPU ~0.0%；純 SwiftPM 編譯搭配本機 Ad-hoc 簽章，無需 `.xcodeproj` 或付費開發者憑證。
+- **原生 macOS 質感與純本機隱私保護**：專為 macOS 選單列與桌面小工具體驗打造，自然融入系統淺色與深色外觀；100% 本機離線運作，無需註冊額外帳號，直接銜接系統內建行事曆與提醒事項。
 
 ## 安裝與建置
 

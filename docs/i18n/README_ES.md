@@ -28,7 +28,7 @@
   - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Reloj multizona horaria e interfaz translúcida**: Admite formatos con múltiples zonas horarias en la barra de menús (`HH:mm | HH:mm@UTC 'UTC'`), cuenta regresiva para la siguiente reunión, 5 materiales translúcidos (`Ultra Thin` a `Opaque`), modo claro y oscuro adaptable, deslizamiento horizontal con dos dedos en el trackpad para cambiar de mes, fijación en el escritorio y automatización mediante esquema URL `toki://` (`open toki://today` o `open toki://date/2026-12-31`).
 - **12 idiomas integrados en la interfaz**: Cambio de idioma instantáneo y sin reiniciar desde `Ajustes → General → Idioma` entre **inglés, chino simplificado, chino tradicional, japonés, coreano, alemán, francés, español, polaco, portugués (Brasil), ucraniano y ruso** (con detección automática del idioma del sistema).
-- **Arquitectura nativa en Swift 6 ultraligera**: Construido con `AppKit` (`NSStatusItem` + `NSPanel` flotante sin bordes) y `SwiftUI` (`@Observable`), con solo ~18 MB de memoria física en reposo, 0 activaciones por segundo en inactividad y ~0,0 % de uso de CPU. Se compila directamente mediante Swift Package Manager con firma ad-hoc sin requerir certificado de pago de Apple Developer.
+- **Experiencia nativa en macOS y privacidad sin conexión**: Diseñado para integrarse de forma natural con macOS (barra de menús, widgets de escritorio y modo claro/oscuro), funcionando 100 % en local sin registro de cuentas, sin bloqueo en la nube y sin rastreo, conectado directamente con Calendario y Recordatorios de tu Mac.
 
 ## Instalación
 

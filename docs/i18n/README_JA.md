@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **複数タイムゾーン時計と洗練された UI**：メニューバーでの複数タイムゾーン表示（`HH:mm | HH:mm@UTC 'UTC'`）や次の会議までのカウントダウン、5 段階のすりガラス透過マテリアル、ライト／ダークモード自動切替、トラックパッド 2 本指スワイプでの月移動、デスクトップピン留め、`toki://` URL スキーム（`open toki://today` / `open toki://date/2026-12-31`）に対応。
-- **Swift 6 純ネイティブ・超軽量設計**：`AppKit`（`NSStatusItem` / `NSPopover`）+ `SwiftUI`（`@Observable`）で実装され、常駐メモリ約 30 MB、アイドル時 CPU 約 0.0%。Swift Package Manager と Ad-hoc 署名だけでビルドでき、有料の Apple Developer 証明書は不要です。
+- **macOS ネイティブ体験とプライバシー保護**：メニューバーとデスクトップウィジェットが macOS のライト／ダーク外観に自然に馴染み、いつでも即座に予定を確認可能。外部アカウント登録やクラウド送信なしで、Mac 標準のカレンダー＆リマインダーと完全にローカル連携します。
 
 ## インストール
 

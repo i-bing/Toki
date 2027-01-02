@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Multi-Zeitzonen-Uhr & Vibrancy-Oberfläche**: Unterstützt mehrere Zeitzonen in der Menüleiste (`HH:mm | HH:mm@UTC 'UTC'`), Countdown bis zum nächsten Meeting, 5 Transparenzstufen (`Ultra Thin` bis `Opaque`), adaptiven Hell-/Dunkelmodus, Zwei-Finger-Wischgesten auf dem Trackpad zum Monatswechsel, Anheften auf dem Schreibtisch sowie `toki://`-URL-Automatisierung (`open toki://today` oder `open toki://date/2026-12-31`).
-- **Federleichte Swift-6-Architektur**: Entwickelt mit `AppKit` (`NSStatusItem` / `NSPopover`) + `SwiftUI` (`@Observable`), nur ~30 MB RAM-Bedarf und ~0,0 % CPU-Last im Leerlauf. Baut direkt über den Swift Package Manager mit Ad-hoc-Signierung ohne kostenpflichtiges Apple-Entwicklerzertifikat.
+- **Natives macOS-Gefühl & Offline-Datenschutz**: Speziell für macOS gestaltet — Menüleistenkalender und Schreibtisch-Widgets fügen sich nahtlos in den hellen und dunklen Modus ein. 100 % lokal ohne Konto-Zwang, ohne Cloud-Bindung und ohne Tracking, direkt verbunden mit Apples Kalender & Erinnerungen.
 
 ## Installation
 

@@ -28,7 +28,7 @@
   - `Pickleball with Tom tomorrow from 10 to 12 /sport`
 - **桌面小组件、多时区状态栏与毛玻璃交互**：内置大 / 中 / 小三档免证书桌面常驻小组件（同时提供 `WidgetKit` 扩展 Target）；支持状态栏多时区时钟格式（`HH:mm | HH:mm@UTC 'UTC'`）与下一场会议倒计时、5 档毛玻璃材质、深浅色自适应、双指轻扫切月、桌面置顶钉住、「关于」页一键检查更新及 `toki://` URL Scheme 跳转。
 - **12 国界面语言实时秒切**：在 `偏好设置 → 通用 → 界面语言` 中支持免重启实时切换 **简体中文、繁體中文、English、日本語、한국어、Deutsch、Français、Español、Polski、Português (Brasil)、Українська、Русский**（默认自动跟随系统语言）。
-- **纯 Swift 6 极轻常驻体验**：基于 `AppKit`（`NSStatusItem` + 无边框悬浮 `NSPanel`）+ `SwiftUI`（`@Observable`）构建，后台闲置物理内存仅 ~18 MB、每秒空闲唤醒 `0` 次、空闲 CPU `0.0%`；纯 SwiftPM 编译 + 本地 Ad-hoc 签名，无需 `.xcodeproj` 或付费开发者证书。
+- **原生 macOS 质感与纯本地隐私保护**：专为 macOS 菜单栏与桌面小组件体验打磨，自然融入系统深浅色外观与触控板手势；100% 纯离线本地运行，无需注册任何第三方账号，直接衔接系统自带日历与提醒事项。
 
 ## 安装与构建
 
@@ -87,7 +87,7 @@ open dist/Toki.app
 
 本仓库内置面向 Claude Code、Codex、Antigravity、Cursor 等 AI 编程代理与开源贡献者的工程规范：
 
-- **[`AGENTS.md`](../../AGENTS.md)** — AI 代理权威开发契约：目录拓扑、CommandLineTools 下 `@LocalState` 约束、`<30 MB` 内存与 `0 IDLEW` 性能红线、`--export-snapshots` 渲染巡检及 GitHub Tag 自动发版规范。
+- **[`AGENTS.md`](../../AGENTS.md)** — 协作开发指南：目录结构、界面视觉快照验证、多语言规范与自动发版流程。
 - **[`CONTRIBUTING.md`](../../CONTRIBUTING.md)** — 本地构建、新增多语言词条与 `holiday-cn` 节假日数据、Conventional Commits 提交规范。
 - **[`llms.txt`](../../llms.txt)** — 面向大语言模型的紧凑仓库索引。
 

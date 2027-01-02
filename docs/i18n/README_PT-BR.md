@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Relógio com múltiplos fusos horários e visual translúcido**: Suporte a múltiplos fusos na barra de menus (`HH:mm | HH:mm@UTC 'UTC'`), contagem regressiva para a próxima reunião, 5 níveis de transparência (`Ultra Thin` a `Opaque`), tema claro/escuro adaptável, gesto de deslizar com dois dedos no trackpad para trocar de mês, fixação na mesa e automação via URL `toki://` (`open toki://today` ou `open toki://date/2026-12-31`).
-- **Arquitetura pura e leve em Swift 6**: Desenvolvido com `AppKit` (`NSStatusItem` / `NSPopover`) + `SwiftUI` (`@Observable`), consumindo ~30 MB de RAM e ~0,0% de CPU em repouso. Compilação direta via Swift Package Manager com assinatura ad-hoc sem exigir certificado pago da Apple.
+- **Experiência nativa no macOS e privacidade offline**: Criado sob medida para o macOS, com painel na barra de menus e widgets de mesa integrados aos modos claro e escuro — 100% local, sem necessidade de conta, sem dependência de nuvem e sem rastreamento, integrado diretamente ao Calendário e Lembretes do Mac.
 
 ## Instalação
 

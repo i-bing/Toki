@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Horloge multi-fuseaux horaires et interface translucide** : Formats multi-fuseaux dans la barre des menus (`HH:mm | HH:mm@UTC 'UTC'`), compte à rebours avant la prochaine réunion, 5 matériaux de transparence (`Ultra Thin` à `Opaque`), mode clair/sombre adaptatif, balayage horizontal à deux doigts sur le trackpad pour changer de mois, épinglage sur le bureau et schéma d'URL `toki://` (`open toki://today` ou `open toki://date/2026-12-31`).
-- **Architecture native Swift 6 ultra-légère** : Conçu avec `AppKit` (`NSStatusItem` / `NSPopover`) + `SwiftUI` (`@Observable`), ~30 Mo de RAM et ~0,0 % de CPU au repos. Compilation directe via Swift Package Manager avec signature ad-hoc sans certificat payant Apple Developer.
+- **Expérience native macOS et confidentialité hors ligne** : Pensé pour s'intégrer naturellement à macOS (barre des menus, widgets de bureau, modes clair et sombre) — fonctionnement 100 % local sans compte requis, sans dépendance cloud et sans suivi, directement relié à Calendrier et Rappels d'Apple.
 
 ## Installation
 

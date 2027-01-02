@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Zegar wielu stref czasowych i efekty półprzezroczystości**: Obsługa wielu stref czasowych w pasku menu (`HH:mm | HH:mm@UTC 'UTC'`), odliczanie do kolejnego spotkania, 5 poziomów rozmycia tła (`Ultra Thin` do `Opaque`), automatyczny tryb jasny/ciemny, przewijanie miesięcy gestem dwóch palców na gładziku, przypinanie okna na pulpicie oraz automatyzacja URL `toki://` (`open toki://today` lub `open toki://date/2026-12-31`).
-- **Lekka natywna architektura Swift 6**: Zbudowany w oparciu o `AppKit` (`NSStatusItem` / `NSPopover`) + `SwiftUI` (`@Observable`), zużywa ok. 30 MB pamięci RAM i ~0,0% CPU w spoczynku. Kompilacja przez Swift Package Manager z podpisem ad-hoc bez płatnego konta Apple Developer.
+- **Natywne doświadczenie macOS i prywatność offline**: Zaprojektowany specjalnie dla macOS — kalendarz w pasku menu i widżety na biurku naturalnie współgrają z trybem jasnym i ciemnym. Działa w 100% lokalnie bez zakładania konta, bez chmury i bez śledzenia, bezpośrednio z systemowym Kalendarzem i Przypomnieniami.
 
 ## Instalacja
 

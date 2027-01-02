@@ -28,7 +28,7 @@
   - `!todo Submit weekly release notes tomorrow at 17:30`
 - **Desktop Widgets, Multi-Timezone Clock & Vibrancy UI**: Built-in Small / Medium / Large ambient Desktop Widgets (plus a `WidgetKit` extension target), multi-timezone status-bar clock tokens (`HH:mm | HH:mm@UTC 'UTC'`), next-meeting countdown, 5 translucent vibrancy materials (`Ultra Thin` to `Opaque`), adaptive Light/Dark mode, two-finger horizontal trackpad swipe, pinning to desktop, one-click GitHub Release update check, and `toki://` URL automation (`open toki://today` or `open toki://date/2026-12-31`).
 - **12 Built-in UI Languages**: Instant zero-restart language switching in `Settings → General → Language` across **English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Polish, Portuguese (Brazil), Ukrainian, and Russian** (with automatic `System Default` detection).
-- **Lightweight Pure Swift 6 Architecture**: Built with `AppKit` (`NSStatusItem` + borderless `NSPanel`) + `SwiftUI` (`@Observable`), ~18 MB idle resident memory footprint, 0 idle wakeups/sec, and ~0.0% idle CPU. Compiles cleanly via Swift Package Manager with ad-hoc signing — no `.xcodeproj` bloat or paid Apple Developer certificate required.
+- **Native macOS Experience & Offline Privacy**: Designed specifically for macOS with adaptive Light and Dark appearance, translucent menu-bar panels, and desktop widgets that feel right at home on your Mac — 100% local-first with no account required, no cloud lock-in, and zero tracking.
 
 ## Installation
 
@@ -87,7 +87,7 @@ open dist/Toki.app
 
 Toki is structured for seamless human and AI-agent collaboration (Claude Code, Codex, Antigravity, Cursor):
 
-- **[`AGENTS.md`](AGENTS.md)** — Authoritative engineering contract: module map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` resource red lines, `--export-snapshots` visual verification, and Conventional Commits / tag-based GitHub Actions release rules.
+- **[`AGENTS.md`](AGENTS.md)** — Engineering guide covering project structure, visual snapshot verification, localization standards, and release workflow.
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — Local setup, adding translations or `holiday-cn` datasets, and pull request checklist.
 - **[`llms.txt`](llms.txt)** — Compact LLM index of documentation and core Swift modules.
 

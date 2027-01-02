@@ -27,7 +27,7 @@
  - `Architecture review Friday 15:00-16:00 /work`
  - `!todo Submit weekly release notes tomorrow at 17:30`
 - **다중 시간대 메뉴 막대 시계 및 반투명 UI**: 다중 시간대 포맷(`HH:mm | HH:mm@UTC 'UTC'`), 다음 회의 카운트다운, 5단계 반투명 머티리얼(`Ultra Thin` ~ `Opaque`), 라이트/다크 모드 자동 전환, 트랙패드 두 손가락 좌우 스와이프 월 이동, 화면 고정(Pin) 및 `toki://` URL 자동화(`open toki://today`, `open toki://date/2026-12-31`)를 지원합니다.
-- **순수 Swift 6 초경량 아키텍처**: `AppKit`(`NSStatusItem` / `NSPopover`) + `SwiftUI`(`@Observable`)로 구현되어 상주 메모리 ~30 MB, 유휴 CPU ~0.0%를 유지하며 유료 Apple 개발자 인증서 없이 SwiftPM으로 깔끔하게 빌드됩니다.
+- **네이티브 macOS 경험 및 오프라인 개인정보 보호**: 메뉴 막대와 데스크톱 위젯이 macOS 라이트/다크 모드에 자연스럽게 어우러지며 언제든 즉시 일정을 확인할 수 있습니다. 별도 계정 가입이나 클라우드 전송 없이 Mac 기본 캘린더 및 미리 알림과 100% 로컬로 연동됩니다.
 
 ## 설치 방법
 
