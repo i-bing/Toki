@@ -40,9 +40,12 @@ brew install --cask i-bing/tap/toki
 
 > 通过 Homebrew Cask 安装时会自动清除隔离属性，安装完成后可直接启动 `Toki.app`，无需手动执行 `xattr` 命令。
 
+**让 AI Agent 帮你安装**（Claude Code、Codex、Cursor、Antigravity）：
+> 请阅读 https://raw.githubusercontent.com/i-bing/Toki/main/llms.txt 并帮我安装 Toki
+
 ### 直接下载安装包
 
-前往 [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) 下载 `Toki-v0.0.2-macos-arm64.dmg`，打开后将 `Toki.app` 拖入 `Applications`（应用程序）目录即可。
+前往 [GitHub Releases](https://github.com/i-bing/Toki/releases/latest) 下载 `Toki-v0.0.3-macos-arm64.dmg`，打开后将 `Toki.app` 拖入 `Applications`（应用程序）目录即可。
 
 > 由于采用开源本地 Ad-hoc 签名（无 \$99 付费开发者公证），首次打开若遇到系统安全提示，可在终端执行一次 `xattr -cr /Applications/Toki.app` 放行。
 

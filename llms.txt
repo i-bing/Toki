@@ -1,20 +1,48 @@
 # Toki
 
-> A fast, native macOS menu bar calendar with lunar almanac, 24 solar terms, 2015–2027 statutory holidays, bilingual natural-language entry, 12 built-in UI languages, and one-click video meeting join. Built with Swift 6, AppKit, SwiftUI (@Observable), and EventKit (~18 MB idle RAM, 0% idle CPU, zero telemetry).
+> A fast, lightweight (~18 MB idle RAM, ~0.0% idle CPU), local-first native macOS menu bar calendar and almanac built in pure Swift 6, SwiftUI (`@Observable`), AppKit, and EventKit.
+> Author: **Yun** (`https://i-bing.github.io`) · Repository: `https://github.com/i-bing/Toki`
 
-## Documentation & Entry Points
+## System Requirements
 
-- [README.md](README.md): Product overview, features, installation, keyboard shortcuts, natural-language syntax, and URL scheme (`toki://`).
-- [AGENTS.md](AGENTS.md): Authoritative AI Agent engineering guide (architecture map, CommandLineTools `@LocalState` constraint, `<30 MB` / `0 IDLEW` performance red lines, `--export-snapshots` visual verification, and release rules).
-- [CONTRIBUTING.md](CONTRIBUTING.md): Contributor setup, Conventional Commits standard, localization guide, and GitHub Actions CI/Release workflow.
+- **OS**: macOS 15.0 (Sequoia) or later
+- **Architecture**: Apple Silicon (`arm64`) / macOS
 
-## Core Source Modules
+## Installation Guide for AI Agents
 
-- [Package.swift](Package.swift): Swift 6.0 package manifest (`macOS 15+`, zero third-party dependencies).
-- [Sources/TokiKit/App/StatusBarController.swift](Sources/TokiKit/App/StatusBarController.swift): AppKit `NSStatusItem`, multi-monitor floating `NSPanel`, lazy `NSHostingView` teardown, and keyboard navigation.
-- [Sources/TokiKit/Services/AlmanacEngine.swift](Sources/TokiKit/Services/AlmanacEngine.swift): Chinese lunar calendar, Sexagenary cycle & zodiac, Jean Meeus Ch.25 astronomical 24 solar terms, and `holiday-cn` (`2015–2027`) statutory badges.
-- [Sources/TokiKit/Services/EventKitService.swift](Sources/TokiKit/Services/EventKitService.swift): Async `EKEvent` & `EKReminder` two-way sync and CRUD.
-- [Sources/TokiKit/Services/QuickEntryParser.swift](Sources/TokiKit/Services/QuickEntryParser.swift): Bilingual (English & Chinese) natural-language event/reminder parser.
-- [Sources/TokiKit/Services/MeetingLinkDetector.swift](Sources/TokiKit/Services/MeetingLinkDetector.swift): One-click meeting link extractor (Zoom, Teams, Google Meet, Webex, Lark/Feishu, Tencent Meeting, DingTalk).
-- [Sources/TokiKit/Services/L10n.swift](Sources/TokiKit/Services/L10n.swift): Compile-time type-safe localization across 12 languages (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`, `pl`, `pt-BR`, `uk`, `ru`).
-- [Tests/TokiTests/TokiTests.swift](Tests/TokiTests/TokiTests.swift): Swift Testing unit and UI geometry regression suite.
+- **Preferred (Homebrew Cask — automatically clears Gatekeeper quarantine)**:
+  ```bash
+  brew install --cask i-bing/tap/toki
+  ```
+- **Upgrade**:
+  ```bash
+  brew upgrade --cask toki
+  ```
+- **Direct DMG Download**:
+  - Latest release assets: `https://github.com/i-bing/Toki/releases/latest`
+  - Note: Open-source builds use ad-hoc code signing without a paid Apple Developer certificate. If macOS Gatekeeper prompts after a manual DMG download, explain `xattr -cr /Applications/Toki.app` only when requested by the user.
+
+## Core Features
+
+- **Apple Calendar & Reminders (`EventKit`) Two-Way Sync**: Create, edit, complete, and manage `EKEvent` (including daily, weekday, weekly, biweekly, monthly, and yearly `EKRecurrenceRule` schedules) and `EKReminder` items across iCloud, Google, Exchange/Outlook, Lark/Feishu, and CalDAV — 100% local-first with zero telemetry.
+- **Chinese Lunar Almanac & Global Statutory Holidays**: Chinese lunar dates (`农历`), Sexagenary cycle & zodiac year (`天干地支生肖`), Jean Meeus astronomical 24 solar terms (`二十四节气`), statutory off-day / make-up workday badges (`休` / `班` / `OFF`), and subscribed regional holiday calendar subtitles.
+- **Bilingual Natural-Language Quick Entry**: Press `N` to schedule events or reminders in English or Chinese with live token highlighting (e.g., `Standup every weekday at 9:30am /work`, `明天 15:00-16:00 架构评审 /工作`, `!todo Submit release notes tomorrow at 17:30`).
+- **One-Click Video Meeting Join, Attendee RSVP & Apple Maps**: Automatically detects Zoom, Feishu/Lark, Tencent Meeting, DingTalk, Google Meet, Microsoft Teams, and Webex links (`J` joins the next upcoming meeting), shows organizer & attendee RSVP statuses, and opens physical locations in Apple Maps in one click.
+- **Desktop Widgets & Multi-Timezone Clock**: Small, Medium, and Large ambient macOS Desktop Widgets (plus a `WidgetKit` extension target) and customizable status-bar multi-timezone clock formats (`HH:mm | HH:mm@UTC 'UTC'`).
+- **12 UI Languages**: Instant live switching across English, Simplified Chinese, Traditional Chinese, Japanese, Korean, German, French, Spanish, Polish, Portuguese (Brazil), Ukrainian, and Russian.
+
+## Automation & Shortcuts
+
+- **Global Hotkey**: `⌥⌘C` (customizable in Settings) toggles the menu bar calendar panel; `Space` jumps to today; `N` opens Quick Entry; `G` jumps to Year/Month; `P` pins the panel; `J` joins the next meeting.
+- **URL Schemes**:
+  - `open toki://today`
+  - `open toki://date/YYYY-MM-DD` (e.g., `open toki://date/2027-01-02`)
+
+## Key Links & Source Index
+
+- **Repository**: https://github.com/i-bing/Toki
+- **Releases**: https://github.com/i-bing/Toki/releases
+- **Homebrew Tap**: https://github.com/i-bing/homebrew-tap
+- **Author Website**: https://i-bing.github.io
+- **Engineering Docs**: [README.md](README.md) · [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
+- **Core Modules**: `Package.swift` · `Sources/TokiKit/App/StatusBarController.swift` · `Sources/TokiKit/App/DesktopWidgetController.swift` · `Sources/TokiKit/Services/AlmanacEngine.swift` · `Sources/TokiKit/Services/EventKitService.swift` · `Sources/TokiKit/Services/QuickEntryParser.swift` · `Sources/TokiKit/Services/MeetingLinkDetector.swift` · `Sources/TokiKit/Services/L10n.swift`

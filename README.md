@@ -40,9 +40,12 @@ brew install --cask i-bing/tap/toki
 
 > The Homebrew Cask automatically clears macOS Gatekeeper quarantine attributes during installation, so `Toki.app` launches immediately without manual `xattr` commands.
 
+**With an AI Agent** (Claude Code, Codex, Cursor, Antigravity):
+> Install Toki for me by reading https://raw.githubusercontent.com/i-bing/Toki/main/llms.txt
+
 ### Download Prebuilt App
 
-Download `Toki-v0.0.2-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
+Download `Toki-v0.0.3-macos-arm64.dmg` from [GitHub Releases](https://github.com/i-bing/Toki/releases/latest), open it, and drag `Toki.app` into `/Applications`.
 
 > Because `Toki.app` uses ad-hoc code signing without a paid Apple Developer ID, run `xattr -cr /Applications/Toki.app` once if macOS Gatekeeper prompts on first launch.
 
